@@ -58,6 +58,20 @@ export default async function HomeControlPage() {
               hint="One line under the hero buttons. Hidden while empty."
             />
             <Field
+              label="Rotating hero phrases"
+              name="phrases"
+              defaultValue={home.phrases.join("\n")}
+              rows={4}
+              hint="One per line, completing “Pratik …”, e.g. builds backends. Static when visitors prefer reduced motion."
+            />
+            <Field
+              label="Stats strip"
+              name="stats"
+              defaultValue={home.stats.map((s) => `${s.label} | ${s.value} | ${s.suffix}`).join("\n")}
+              rows={3}
+              hint="Up to 4, one per line: Label | number | suffix (e.g. LeetCode problems | 150 | +). Turn the strip on or off in Sections above."
+            />
+            <Field
               label="Hero buttons"
               name="heroButtons"
               defaultValue={formatLinkLines(home.heroButtons)}

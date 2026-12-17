@@ -1,25 +1,25 @@
 "use client";
 
 /** Switches light/dark and remembers the choice for this visitor (localStorage only). */
-export function ThemeToggle() {
-  function toggle() {
-    const root = document.documentElement;
-    const dark = !root.classList.contains("dark");
-    root.classList.toggle("dark", dark);
-    try {
-      localStorage.setItem("theme", dark ? "dark" : "light");
-    } catch {
-      // Storage can be unavailable (private mode); the toggle still works for this page.
-    }
+export function toggleTheme() {
+  const root = document.documentElement;
+  const dark = !root.classList.contains("dark");
+  root.classList.toggle("dark", dark);
+  try {
+    localStorage.setItem("theme", dark ? "dark" : "light");
+  } catch {
+    // Storage can be unavailable (private mode); the toggle still works for this page.
   }
+}
 
+export function ThemeToggle() {
   return (
     <button
       type="button"
-      onClick={toggle}
-      className="inline-flex size-9 items-center justify-center rounded-card border border-border text-muted transition-colors hover:text-fg"
+      onClick={toggleTheme}
+      className="inline-flex size-9 items-center justify-center rounded-card border border-border text-muted transition-colors hover:border-accent-line hover:text-accent"
       aria-label="Switch between light and dark theme"
-      title="Switch theme"
+      title="Switch theme (t)"
     >
       {/* Both icons render; CSS shows the right one, so there is no hydration mismatch. */}
       <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 dark:hidden" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

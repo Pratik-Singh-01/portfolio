@@ -30,6 +30,7 @@ export const LISTS = {
       { name: "when", label: "Year or label", max: 40, placeholder: "2025", hint: "A year, or a label such as Basketball." },
       { name: "title", label: "Title", max: 200, required: true },
       { name: "detail", label: "Detail", max: 500, hint: "Optional." },
+      { name: "more", label: "More detail (shown when expanded on the Journey page)", max: 1500, multiline: true },
     ],
   },
   clubs: {
@@ -43,6 +44,7 @@ export const LISTS = {
       { name: "org", label: "Club or organisation", max: 120 },
       { name: "period", label: "Period", max: 40, placeholder: "2025-2026" },
       { name: "detail", label: "What you did", max: 1000, multiline: true },
+      { name: "more", label: "More detail (shown when expanded)", max: 1500, multiline: true },
     ],
   },
   ventures: {
@@ -56,6 +58,7 @@ export const LISTS = {
       { name: "org", label: "Venture name", max: 120 },
       { name: "period", label: "Period", max: 40 },
       { name: "detail", label: "Description", max: 1000, multiline: true },
+      { name: "imageUrl", label: "Photo URL", max: 500, hint: "Optional, https://… Shown on the back of the card." },
     ],
   },
   sports: {
@@ -67,6 +70,8 @@ export const LISTS = {
     fields: [
       { name: "title", label: "Sport", max: 80, required: true },
       { name: "detail", label: "Level or note", max: 200, hint: "Optional, e.g. District level." },
+      { name: "story", label: "Short story (back of the card)", max: 600, multiline: true, hint: "Optional. The card flips only when there is a story or photo." },
+      { name: "imageUrl", label: "Photo URL", max: 500, hint: "Optional, https://…" },
     ],
   },
   hobbies: {
@@ -78,6 +83,8 @@ export const LISTS = {
     fields: [
       { name: "title", label: "Hobby or passion", max: 80, required: true },
       { name: "detail", label: "Note", max: 200, hint: "Optional." },
+      { name: "story", label: "Short story (back of the card)", max: 600, multiline: true, hint: "Optional." },
+      { name: "imageUrl", label: "Photo URL", max: 500, hint: "Optional, https://…" },
     ],
   },
 } satisfies Record<string, ListConfig>;

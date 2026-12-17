@@ -53,6 +53,41 @@ export function buttonLines(formData: FormData, name: string): { label: string; 
   return splitLines(formData, name).map(({ label, value }) => ({ label, href: value }));
 }
 
+/** Gallery images, one per line: "https://image-url | caption". */
+export function galleryLines(formData: FormData, name: string): { url: string; caption: string }[] {
+  return str(formData, name)
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const index = line.indexOf("|");
+      return {
+        url: (index === -1 ? line : line.slice(0, index)).trim(),
+        caption: index === -1 ? "" : line.slice(index + 1).trim(),
+      };
+    });
+}
+
+/** Stats, one per line: "Label | 150 | +". A value that is not a whole number fails validation. */
+export function statLines(formData: FormData, name: string): { label: string; value: number; suffix: string }[] {
+  return str(formData, name)
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [label = "", value = "", suffix = ""] = line.split("|").map((part) => part.trim());
+      return { label, value: /^\d+$/.test(value) ? Number(value) : -1, suffix };
+    });
+}
+
+/** One item per line, blanks removed. */
+export function lines(formData: FormData, name: string): string[] {
+  return str(formData, name)
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
 export function formatLinkLines(links: { label: string; url?: string; href?: string }[]): string {
   return links.map((l) => `${l.label} | ${l.url ?? l.href ?? ""}`).join("\n");
 }

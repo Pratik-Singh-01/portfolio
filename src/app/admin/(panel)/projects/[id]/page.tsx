@@ -24,6 +24,10 @@ const EMPTY: Project = {
   repoUrl: "",
   repoPublic: true,
   links: [],
+  tags: [],
+  problem: "",
+  challenges: "",
+  gallery: [],
   status: "",
   featured: false,
   visible: true,
@@ -59,9 +63,12 @@ export default async function ProjectEditorPage({ params, searchParams }: PagePr
           <Field label="Context" name="context" defaultValue={project.context} maxLength={120} placeholder="Capstone project, team of 4" hint="Small line above the title." />
         </div>
         <Field label="One-line summary" name="summary" defaultValue={project.summary} maxLength={300} />
+        <Field label="Problem" name="problem" defaultValue={project.problem} maxLength={2000} rows={3} hint="Case study section. Hidden until filled." />
         <Field label="What I built" name="description" defaultValue={project.description} maxLength={4000} rows={6} hint="Plain text. A blank line starts a new paragraph." />
         <Field label="My role" name="role" defaultValue={project.role} maxLength={500} rows={3} hint="Hidden on the site until you fill it in." />
         <Field label="Honest note" name="note" defaultValue={project.note} maxLength={500} rows={2} hint="Shown as a highlighted note, e.g. limitations or validation status." />
+        <Field label="Challenges and what I learned" name="challenges" defaultValue={project.challenges} maxLength={3000} rows={4} hint="Case study section. Hidden until filled." />
+        <Field label="Tags" name="tags" defaultValue={project.tags.join(", ")} maxLength={300} hint="Comma separated. Used as filters on /projects, e.g. Backend, AI/ML, Data, Full-stack, Hackathon." />
         <Field label="Stack" name="stack" defaultValue={project.stack.join(", ")} maxLength={1500} hint="Comma separated, e.g. Next.js, FastAPI, PostgreSQL." />
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Repository URL" name="repoUrl" type="url" defaultValue={project.repoUrl} maxLength={500} />
@@ -75,6 +82,13 @@ export default async function ProjectEditorPage({ params, searchParams }: PagePr
           defaultValue={formatLinkLines(project.links)}
           rows={3}
           hint="One per line: Label | https://…  A line with only a label stays hidden until you add the URL."
+        />
+        <Field
+          label="Screenshot gallery"
+          name="gallery"
+          defaultValue={project.gallery.map((g) => `${g.url} | ${g.caption}`).join("\n")}
+          rows={3}
+          hint="One per line: https://image-url | caption. Opens in a lightbox on the case study page."
         />
         <Select
           label="Status"

@@ -80,8 +80,26 @@ describe("content validation", () => {
 
   test("every section must appear exactly once", () => {
     const content = clone();
-    content.home.sections = content.home.sections.slice(1);
+    content.home.sections = [...content.home.sections, content.home.sections[0]];
     assert.match(errorsFor(content).join(), /exactly once/);
+  });
+
+  test("older documents missing new sections and fields are upgraded", () => {
+    const old = clone() as unknown as Record<string, unknown> & { home: { sections: { key: string }[] } };
+    old.home.sections = old.home.sections.filter((s) => s.key !== "stats");
+    delete old.features;
+    const result = validateContent(old);
+    assert.ok(result.ok);
+    if (result.ok) {
+      assert.equal(result.content.home.sections[1].key, "stats");
+      assert.equal(result.content.features.animations, true);
+    }
+  });
+
+  test("gallery images must be http(s) URLs", () => {
+    const content = clone();
+    content.projects[0].gallery = [{ url: "javascript:alert(1)", caption: "" }];
+    assert.match(errorsFor(content).join(), /Image URL/);
   });
 
   test("hero buttons accept anchors and safe links only", () => {

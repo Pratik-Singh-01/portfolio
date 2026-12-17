@@ -44,7 +44,7 @@ export const viewport: Viewport = {
 };
 
 // Runs before first paint: the visitor's saved choice wins, otherwise the site default.
-const themeScript = `(function(){try{var d=document.documentElement;var s=localStorage.getItem("theme");var t=s==="light"||s==="dark"?s:d.getAttribute("data-default-theme");if(t==="dark"){d.classList.add("dark")}}catch(e){}})();`;
+const themeScript = `(function(){try{var d=document.documentElement;d.classList.add("js");var s=localStorage.getItem("theme");var t=s==="light"||s==="dark"?s:d.getAttribute("data-default-theme");if(t==="dark"){d.classList.add("dark")}}catch(e){}})();`;
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const { appearance } = await getPublishedContent();

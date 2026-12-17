@@ -9,13 +9,14 @@ import { checkCredentials } from "@/lib/auth/password";
 import { loginRateLimiter } from "@/lib/auth/rate-limit";
 import { CsrfError, getClientIp, requireAdminMutation, type AdminContext } from "@/lib/auth/server";
 import {
+  ADMIN_HINT_COOKIE,
   SESSION_COOKIE,
   SESSION_MAX_AGE_SECONDS,
   createSessionToken,
   passwordFingerprint,
   verifyLoginToken,
 } from "@/lib/auth/session";
-import { bool, buttonLines, linkLines, list, move, multiline, newId, str } from "@/lib/content/form";
+import { bool, buttonLines, galleryLines, linkLines, lines, list, move, multiline, newId, statLines, str } from "@/lib/content/form";
 import { LISTS, isListKey } from "@/lib/content/lists";
 import {
   PROJECT_STATUSES,
@@ -136,6 +137,14 @@ export async function loginAction(formData: FormData): Promise<ActionResult> {
     path: "/",
     maxAge: SESSION_MAX_AGE_SECONDS,
   });
+  // UI hint only (not a credential): lets the public pages show an "Edit" pill.
+  (await cookies()).set(ADMIN_HINT_COOKIE, "1", {
+    httpOnly: false,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: SESSION_MAX_AGE_SECONDS,
+  });
   redirect("/admin");
 }
 
@@ -143,6 +152,7 @@ export async function logoutAction(formData: FormData): Promise<ActionResult> {
   const result = await guarded(formData, async () => ({ ok: true, message: "Signed out." }));
   if (!result.ok) return result;
   (await cookies()).delete(SESSION_COOKIE);
+  (await cookies()).delete(ADMIN_HINT_COOKIE);
   redirect("/admin/login");
 }
 
@@ -212,6 +222,10 @@ export async function saveProjectAction(formData: FormData): Promise<ActionResul
       repoUrl: str(formData, "repoUrl"),
       repoPublic: bool(formData, "repoPublic"),
       links: linkLines(formData, "links"),
+      tags: list(formData, "tags"),
+      problem: multiline(formData, "problem"),
+      challenges: multiline(formData, "challenges"),
+      gallery: galleryLines(formData, "gallery"),
       status: (PROJECT_STATUSES as readonly string[]).includes(status) ? (status as Project["status"]) : "",
       featured: bool(formData, "featured"),
       visible: bool(formData, "visible"),
@@ -346,6 +360,8 @@ export async function saveHomeAction(formData: FormData): Promise<ActionResult> 
   return mutateDraft(formData, (draft) => {
     draft.home.currently = str(formData, "currently");
     draft.home.heroButtons = buttonLines(formData, "heroButtons");
+    draft.home.phrases = lines(formData, "phrases");
+    draft.home.stats = statLines(formData, "stats");
     const featured = new Set(formData.getAll("featured").map(String));
     for (const project of draft.projects) project.featured = featured.has(project.id);
   });
@@ -362,6 +378,17 @@ export async function saveAppearanceAction(formData: FormData): Promise<ActionRe
       defaultTheme: str(formData, "defaultTheme") as Content["appearance"]["defaultTheme"],
       font: str(formData, "font") as Content["appearance"]["font"],
       radius: str(formData, "radius") as Content["appearance"]["radius"],
+    };
+  });
+}
+
+export async function saveFeaturesAction(formData: FormData): Promise<ActionResult> {
+  return mutateDraft(formData, (draft) => {
+    draft.features = {
+      animations: bool(formData, "animations"),
+      cursorGlow: bool(formData, "cursorGlow"),
+      shortcuts: bool(formData, "shortcuts"),
+      easterEgg: bool(formData, "easterEgg"),
     };
   });
 }

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { SiteFrame } from "@/components/site/frame";
-import { ProjectDetail } from "@/components/site/project-detail";
+import { CaseStudyView } from "@/components/site/views";
 import { getPublishedContent } from "@/lib/content/store";
 
 // Blocking route: pages are still prerendered from generateStaticParams, but each
@@ -25,7 +24,7 @@ export async function generateMetadata({ params }: PageProps<"/projects/[slug]">
   const { slug } = await params;
   const { project } = await findProject(slug);
   if (!project) return { title: "Project not found" };
-  const description = project.summary || `${project.title}, a project by the site owner.`;
+  const description = project.summary || `${project.title} case study.`;
   return {
     title: project.title,
     description,
@@ -38,9 +37,5 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
   const { slug } = await params;
   const { content, project } = await findProject(slug);
   if (!project) notFound();
-  return (
-    <SiteFrame appearance={content.appearance} name={content.profile.name} basePath="">
-      <ProjectDetail project={project} basePath="" />
-    </SiteFrame>
-  );
+  return <CaseStudyView content={content} project={project} basePath="" />;
 }

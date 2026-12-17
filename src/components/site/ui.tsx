@@ -1,14 +1,44 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { PROJECT_STATUS_LABELS, type Project } from "@/lib/content/schema";
 
-export function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+export function Section({
+  id,
+  eyebrow,
+  title,
+  action,
+  children,
+}: {
+  id: string;
+  eyebrow?: string;
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="border-t border-border py-14 sm:py-16">
-      <h2 id={`${id}-title`} className="font-display text-2xl font-semibold tracking-tight">
-        {title}
-      </h2>
-      <div className="mt-6">{children}</div>
+    <section id={id} aria-labelledby={`${id}-title`} className="py-16 sm:py-20">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          {eyebrow && <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">{eyebrow}</p>}
+          <h2 id={`${id}-title`} className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+            {title}
+          </h2>
+        </div>
+        {action}
+      </div>
+      {children}
     </section>
+  );
+}
+
+export function ArrowLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="group inline-flex items-center gap-1.5 text-sm font-medium text-accent">
+      {children}
+      <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">
+        →
+      </span>
+    </Link>
   );
 }
 
