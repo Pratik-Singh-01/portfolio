@@ -3,6 +3,8 @@
 // Signature checks use crypto.subtle.verify, which compares in constant time.
 
 export const SESSION_COOKIE = "ps_admin_session";
+/** Readable by JavaScript; only used to show an "Edit" pill. Grants nothing. */
+export const ADMIN_HINT_COOKIE = "ps_admin_hint";
 export const SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60; // 7 days
 export const LOGIN_TOKEN_MAX_AGE_MS = 2 * 60 * 60 * 1000; // login form token: 2 hours
 

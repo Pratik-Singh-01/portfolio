@@ -78,6 +78,11 @@ export const PROJECT_STATUS_LABELS: Record<(typeof PROJECT_STATUSES)[number], st
   private: "Private",
 };
 
+export const galleryImageSchema = z.object({
+  url: z.string().trim().max(500).refine(isHttpUrl, "Image URL must start with http:// or https://"),
+  caption: text(150),
+});
+
 export const projectSchema = z.object({
   id: idSchema,
   slug: slugSchema,
@@ -91,6 +96,10 @@ export const projectSchema = z.object({
   repoUrl: optionalUrl.default(""),
   repoPublic: z.boolean().default(true),
   links: z.array(linkSchema).max(6, "At most 6 links").default([]),
+  tags: z.array(requiredText(30)).max(8, "At most 8 tags").default([]),
+  problem: text(2000).default(""),
+  challenges: text(3000).default(""),
+  gallery: z.array(galleryImageSchema).max(12, "At most 12 images").default([]),
   status: z.enum(PROJECT_STATUSES).default(""),
   featured: z.boolean().default(false),
   visible: z.boolean().default(true),
@@ -109,6 +118,7 @@ export const achievementSchema = z.object({
   when: text(40),
   title: requiredText(200),
   detail: text(500),
+  more: text(1500).default(""),
   visible: z.boolean().default(true),
 });
 
@@ -119,6 +129,8 @@ export const roleEntrySchema = z.object({
   org: text(120),
   period: text(40),
   detail: text(1000),
+  more: text(1500).default(""),
+  imageUrl: optionalUrl.default(""),
   visible: z.boolean().default(true),
 });
 
@@ -127,11 +139,14 @@ export const simpleItemSchema = z.object({
   id: idSchema,
   title: requiredText(80),
   detail: text(200),
+  story: text(600).default(""),
+  imageUrl: optionalUrl.default(""),
   visible: z.boolean().default(true),
 });
 
 export const SECTION_KEYS = [
   "hero",
+  "stats",
   "projects",
   "skills",
   "achievements",
@@ -143,28 +158,67 @@ export type SectionKey = (typeof SECTION_KEYS)[number];
 
 export const SECTION_LABELS: Record<SectionKey, string> = {
   hero: "Hero",
+  stats: "Stats strip",
   projects: "Projects",
   skills: "Skills",
-  achievements: "Achievements",
+  achievements: "Journey (achievements)",
   clubs: "Clubs and leadership",
   beyond: "Beyond code",
   contact: "Contact",
 };
 
+/** Older documents may miss newer section keys: add them (switched on) and drop unknown ones. */
+function normaliseSections(input: unknown): unknown {
+  if (!Array.isArray(input)) return input;
+  const known = input.filter(
+    (s): s is { key: SectionKey } => !!s && typeof s === "object" && SECTION_KEYS.includes((s as { key: SectionKey }).key),
+  );
+  const present = new Set(known.map((s) => s.key));
+  const missing = SECTION_KEYS.filter((k) => !present.has(k)).map((key) => ({ key, enabled: true }));
+  if (missing.length === 0) return known;
+  // Insert a missing key right after the key that precedes it in the default order.
+  const result = [...known] as { key: SectionKey; enabled: boolean }[];
+  for (const m of missing) {
+    const before = SECTION_KEYS[SECTION_KEYS.indexOf(m.key) - 1];
+    const at = result.findIndex((s) => s.key === before);
+    result.splice(at + 1, 0, m);
+  }
+  return result;
+}
+
+export const statSchema = z.object({
+  label: requiredText(60),
+  value: z.number().int("Must be a whole number").min(0).max(1_000_000),
+  suffix: text(4).default(""),
+});
+
 export const homeSchema = z.object({
-  sections: z
-    .array(z.object({ key: z.enum(SECTION_KEYS), enabled: z.boolean() }))
-    .refine(
-      (list) =>
-        list.length === SECTION_KEYS.length &&
-        SECTION_KEYS.every((k) => list.filter((s) => s.key === k).length === 1),
-      "Every section must appear exactly once",
-    ),
+  sections: z.preprocess(
+    normaliseSections,
+    z
+      .array(z.object({ key: z.enum(SECTION_KEYS), enabled: z.boolean() }))
+      .refine(
+        (list) =>
+          list.length === SECTION_KEYS.length &&
+          SECTION_KEYS.every((k) => list.filter((s) => s.key === k).length === 1),
+        "Every section must appear exactly once",
+      ),
+  ),
   currently: text(200),
   heroButtons: z
     .array(z.object({ label: requiredText(30), href: hrefSchema }))
     .max(3, "At most 3 hero buttons"),
+  phrases: z.array(requiredText(60)).max(8, "At most 8 phrases").default([]),
+  stats: z.array(statSchema).max(4, "At most 4 stats").default([]),
 });
+
+export const featuresSchema = z.object({
+  animations: z.boolean().default(true),
+  cursorGlow: z.boolean().default(true),
+  shortcuts: z.boolean().default(true),
+  easterEgg: z.boolean().default(true),
+});
+const DEFAULT_FEATURES = { animations: true, cursorGlow: true, shortcuts: true, easterEgg: true };
 
 export const FONT_PRESETS = ["inter-fraunces", "inter-space-grotesk", "system"] as const;
 export const FONT_PRESET_LABELS: Record<(typeof FONT_PRESETS)[number], string> = {
@@ -200,6 +254,7 @@ export const contentSchema = z
     hobbies: z.array(simpleItemSchema).max(30),
     home: homeSchema,
     appearance: appearanceSchema,
+    features: featuresSchema.default(DEFAULT_FEATURES),
   })
   .superRefine((content, ctx) => {
     const seenSlugs = new Set<string>();
@@ -235,6 +290,8 @@ export type RoleEntry = z.infer<typeof roleEntrySchema>;
 export type SimpleItem = z.infer<typeof simpleItemSchema>;
 export type Appearance = z.infer<typeof appearanceSchema>;
 export type Link = z.infer<typeof linkSchema>;
+export type Features = z.infer<typeof featuresSchema>;
+export type Stat = z.infer<typeof statSchema>;
 
 export type ValidationResult =
   | { ok: true; content: Content }

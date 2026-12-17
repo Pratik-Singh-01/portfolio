@@ -32,6 +32,7 @@ export function publicView(content: Content) {
 
   const hasContent: Record<SectionKey, boolean> = {
     hero: true,
+    stats: content.home.stats.length > 0,
     projects: projects.length > 0,
     skills: skills.length > 0,
     achievements: achievements.length > 0,
@@ -53,7 +54,17 @@ export function publicView(content: Content) {
     hobbies,
     currently: content.home.currently,
     heroButtons: content.home.heroButtons,
+    phrases: content.home.phrases,
+    stats: content.home.stats,
+    features: content.features,
     sections: content.home.sections.filter((s) => s.enabled && hasContent[s.key]).map((s) => s.key),
     appearance: content.appearance,
   };
+}
+
+/** Distinct project tags, in first-seen order. */
+export function projectTags(projects: Project[]): string[] {
+  const seen: string[] = [];
+  for (const p of projects) for (const t of p.tags) if (!seen.includes(t)) seen.push(t);
+  return seen;
 }

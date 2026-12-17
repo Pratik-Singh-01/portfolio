@@ -54,7 +54,18 @@
   --radius: 16px;
 }
 
+/* Accent tints: the single accent colour, mixed into the background. */
+:root,
+.site {
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, var(--bg));
+  --accent-softer: color-mix(in srgb, var(--accent) 7%, var(--bg));
+  --accent-line: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
 @theme inline {
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-softer: var(--accent-softer);
+  --color-accent-line: var(--accent-line);
   --color-bg: var(--bg);
   --color-fg: var(--fg);
   --color-muted: var(--muted);
@@ -94,6 +105,11 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Scroll-reveal content is always visible when motion is reduced. */
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
   *,
   *::before,
   *::after {
@@ -104,5 +120,163 @@ body {
 
 /* Anchored sections should not hide under the header. */
 section[id] {
-  scroll-margin-top: 4.5rem;
+  scroll-margin-top: 5rem;
+}
+
+/* Mobile drawer (native <dialog>) */
+dialog.drawer {
+  margin: 0 0 0 auto;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: min(20rem, 100vw);
+  max-width: 100vw;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg);
+  padding: 0;
+}
+dialog.drawer::backdrop,
+dialog.lightbox::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.drawer[open] {
+    animation: drawer-in 220ms ease-out;
+  }
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+dialog.lightbox {
+  margin: auto;
+  border: 0;
+  background: transparent;
+  max-width: min(64rem, 94vw);
+  width: 100%;
+  padding: 0;
+}
+
+/* Flip cards: 3D flip normally, instant swap with reduced motion. */
+.flip {
+  perspective: 1000px;
+}
+.flip-inner {
+  display: grid;
+  transition: transform 450ms ease-out;
+  transform-style: preserve-3d;
+}
+.flip-inner > * {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+}
+.flip-back {
+  transform: rotateY(180deg);
+}
+.flip[data-flipped="true"] .flip-inner {
+  transform: rotateY(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .flip-inner {
+    transform: none !important;
+  }
+  .flip-back {
+    transform: none;
+  }
+  .flip[data-flipped="true"] .flip-front,
+  .flip:not([data-flipped="true"]) .flip-back {
+    visibility: hidden;
+  }
+}
+
+/* Scroll reveal: hidden only when JavaScript runs (the theme script adds .js). */
+[data-reveal] {
+  transition:
+    opacity 450ms ease-out var(--reveal-delay, 0s),
+    transform 450ms ease-out var(--reveal-delay, 0s);
+}
+.js [data-animations="on"] [data-reveal]:not([data-shown]) {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+/* Page transition between routes (never on first load). */
+.page-enter {
+  animation: page-enter 250ms ease-out;
+}
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* "Animations off" in admin. */
+[data-animations="off"] *,
+[data-animations="off"] *::before,
+[data-animations="off"] *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+/* Expandable timeline items */
+.expand {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 280ms ease-out;
+}
+.expand[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+.expand > div {
+  overflow: hidden;
+}
+
+/* Rotating hero phrases: all phrases share one grid cell, so the line never changes size. */
+.rotator {
+  display: inline-grid;
+}
+.rotator > span {
+  grid-area: 1 / 1;
+  transition:
+    opacity 300ms ease-out,
+    transform 300ms ease-out;
+}
+.rotator > span[data-active="false"] {
+  opacity: 0;
+  transform: translateY(0.35em);
+}
+
+/* Basketball easter egg */
+.ball-track {
+  animation: ball-roll 2600ms linear forwards;
+}
+.ball {
+  animation: ball-bounce 650ms cubic-bezier(0.3, 0, 0.7, 1) 4 alternate;
+}
+.ball svg {
+  animation: ball-spin 2600ms linear forwards;
+}
+@keyframes ball-roll {
+  from {
+    transform: translateX(-4rem);
+  }
+  to {
+    transform: translateX(calc(100vw + 4rem));
+  }
+}
+@keyframes ball-bounce {
+  from {
+    transform: translateY(-9rem);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes ball-spin {
+  to {
+    transform: rotate(900deg);
+  }
 }

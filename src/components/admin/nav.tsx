@@ -23,6 +23,7 @@ const GROUPS: { title: string; links: { href: string; label: string }[] }[] = [
     links: [
       { href: "/admin/home", label: "Home page" },
       { href: "/admin/appearance", label: "Appearance" },
+      { href: "/admin/extras", label: "Motion and extras" },
       { href: "/admin/backup", label: "Export and import" },
       { href: "/admin/password", label: "Change password" },
     ],

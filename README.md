@@ -9,6 +9,14 @@ A minimalist one-page portfolio with a private admin area at `/admin` for editin
 - **Public pages** are server-rendered from the published content and cached. Clicking **Publish** in admin refreshes them.
 - **No analytics, trackers, CMS or paid services.**
 
+## Site features
+
+- Pages: `/` (home), `/projects` (filter by tag + search), `/projects/[slug]` (case study with gallery lightbox and previous/next), `/journey`, `/contact`, and a custom 404.
+- Sticky nav with scroll-spy and a progress bar, mobile drawer (Escape closes, focus trapped), skip link, light/dark theme.
+- Keyboard shortcuts: `g` then `p` (projects), `t` (theme), `/` (search), `?` (help), `b` (a small surprise).
+- Animations are subtle and short and respect `prefers-reduced-motion`. Scroll reveals use CSS plus one IntersectionObserver; [Motion](https://motion.dev) is loaded only on `/projects` for the filter grid.
+- Admin → **Motion and extras** turns animations, cursor glow, shortcuts and the easter egg on or off. Hero phrases and stats are edited under **Home**, and project tags, case-study sections and gallery images in each project.
+
 ## Requirements
 
 - Node.js 20.9 or newer
