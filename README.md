@@ -2,6 +2,8 @@
 
 A minimalist one-page portfolio with a private admin area at `/admin` for editing all content.
 
+**Live site:** https://pratik-singh-portfolio-nine.vercel.app
+
 - **Stack:** Next.js 16 (App Router, Cache Components), TypeScript, Tailwind CSS 4, PostgreSQL with Prisma 6.
 - **Content:** stored as one validated JSON document per state (`draft` and `published`) in the `ContentDocument` table.
 - **Public pages** are server-rendered from the published content and cached. Clicking **Publish** in admin refreshes them.
@@ -103,3 +105,7 @@ src/lib/auth/        sessions, CSRF, passwords, rate limit, config
 src/lib/content/     schema (validation), seed data, store (DB access)
 tests/               unit tests
 ```
+
+## Author
+
+Designed and built by **Pratik Singh** · [GitHub](https://github.com/Pratik-Singh-01) · [LinkedIn](https://www.linkedin.com/in/pratik-singh-1b016227b/)
