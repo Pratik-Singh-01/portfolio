@@ -16,8 +16,8 @@ function ask(question: string): Promise<string> {
     return new Promise((resolve) => {
       const rl = createInterface({ input: process.stdin });
       rl.once("line", (line) => {
+        resolve(line); // resolve before close(): close() fires the "close" handler synchronously
         rl.close();
-        resolve(line);
       });
       rl.once("close", () => resolve(""));
     });
