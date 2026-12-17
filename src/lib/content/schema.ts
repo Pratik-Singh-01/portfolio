@@ -1,0 +1,287 @@
+import { z } from "zod";
+import { accentProblem } from "../color";
+
+// ---------------------------------------------------------------------------
+// Shared field rules. Everything is plain text: React escapes it on render and
+// no admin-entered HTML is ever injected into the page.
+// ---------------------------------------------------------------------------
+
+export function isHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+const text = (max: number) => z.string().trim().max(max, `Must be at most ${max} characters`);
+const requiredText = (max: number) => text(max).min(1, "Required");
+
+/** Empty string (not filled in yet, hidden on the site) or an http(s) URL. */
+const optionalUrl = z
+  .string()
+  .trim()
+  .max(500, "URL is too long")
+  .refine((v) => v === "" || isHttpUrl(v), "Must start with http:// or https://");
+
+export const idSchema = z
+  .string()
+  .regex(/^[a-z0-9-]{1,40}$/, "Invalid id");
+
+export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const slugSchema = z
+  .string()
+  .trim()
+  .max(80, "Slug must be at most 80 characters")
+  .regex(SLUG_PATTERN, "Slug may only contain lowercase letters, numbers and single dashes");
+
+export const linkSchema = z.object({
+  label: requiredText(40),
+  url: optionalUrl,
+});
+
+/** Hero buttons may point at a section (#projects), a page (/projects/x), mailto: or an http(s) URL. */
+const hrefSchema = z
+  .string()
+  .trim()
+  .min(1, "Required")
+  .max(300)
+  .refine(
+    (v) =>
+      /^#[A-Za-z0-9_-]+$/.test(v) ||
+      /^\/[A-Za-z0-9/_-]*$/.test(v) ||
+      /^mailto:[^\s<>"]+$/.test(v) ||
+      isHttpUrl(v),
+    "Use #section, /path, mailto: or an http(s) URL",
+  );
+
+// ---------------------------------------------------------------------------
+// Content sections
+// ---------------------------------------------------------------------------
+
+export const profileSchema = z.object({
+  name: requiredText(80),
+  tagline: text(200),
+  about: text(1500),
+  location: text(80),
+  education: text(200),
+  email: z.union([z.literal(""), z.email("Must be a valid email address").max(200)]),
+  links: z.array(linkSchema).max(10, "At most 10 links"),
+});
+
+export const PROJECT_STATUSES = ["", "live", "in-progress", "private"] as const;
+export const PROJECT_STATUS_LABELS: Record<(typeof PROJECT_STATUSES)[number], string> = {
+  "": "Not set",
+  live: "Live",
+  "in-progress": "In progress",
+  private: "Private",
+};
+
+export const projectSchema = z.object({
+  id: idSchema,
+  slug: slugSchema,
+  title: requiredText(100),
+  context: text(120).default(""),
+  summary: text(300),
+  description: text(4000),
+  role: text(500).default(""),
+  note: text(500).default(""),
+  stack: z.array(requiredText(40)).max(30, "At most 30 stack items"),
+  repoUrl: optionalUrl.default(""),
+  repoPublic: z.boolean().default(true),
+  links: z.array(linkSchema).max(6, "At most 6 links").default([]),
+  status: z.enum(PROJECT_STATUSES).default(""),
+  featured: z.boolean().default(false),
+  visible: z.boolean().default(true),
+});
+
+export const skillGroupSchema = z.object({
+  id: idSchema,
+  name: requiredText(60),
+  items: z.array(requiredText(40)).max(40),
+  hiddenItems: z.array(requiredText(40)).max(40).default([]),
+  visible: z.boolean().default(true),
+});
+
+export const achievementSchema = z.object({
+  id: idSchema,
+  when: text(40),
+  title: requiredText(200),
+  detail: text(500),
+  visible: z.boolean().default(true),
+});
+
+/** Used for clubs/leadership and for entrepreneurship ventures. */
+export const roleEntrySchema = z.object({
+  id: idSchema,
+  role: requiredText(120),
+  org: text(120),
+  period: text(40),
+  detail: text(1000),
+  visible: z.boolean().default(true),
+});
+
+/** Used for sports and for hobbies/passions. */
+export const simpleItemSchema = z.object({
+  id: idSchema,
+  title: requiredText(80),
+  detail: text(200),
+  visible: z.boolean().default(true),
+});
+
+export const SECTION_KEYS = [
+  "hero",
+  "projects",
+  "skills",
+  "achievements",
+  "clubs",
+  "beyond",
+  "contact",
+] as const;
+export type SectionKey = (typeof SECTION_KEYS)[number];
+
+export const SECTION_LABELS: Record<SectionKey, string> = {
+  hero: "Hero",
+  projects: "Projects",
+  skills: "Skills",
+  achievements: "Achievements",
+  clubs: "Clubs and leadership",
+  beyond: "Beyond code",
+  contact: "Contact",
+};
+
+export const homeSchema = z.object({
+  sections: z
+    .array(z.object({ key: z.enum(SECTION_KEYS), enabled: z.boolean() }))
+    .refine(
+      (list) =>
+        list.length === SECTION_KEYS.length &&
+        SECTION_KEYS.every((k) => list.filter((s) => s.key === k).length === 1),
+      "Every section must appear exactly once",
+    ),
+  currently: text(200),
+  heroButtons: z
+    .array(z.object({ label: requiredText(30), href: hrefSchema }))
+    .max(3, "At most 3 hero buttons"),
+});
+
+export const FONT_PRESETS = ["inter-fraunces", "inter-space-grotesk", "system"] as const;
+export const FONT_PRESET_LABELS: Record<(typeof FONT_PRESETS)[number], string> = {
+  "inter-fraunces": "Inter + Fraunces (serif headings)",
+  "inter-space-grotesk": "Inter + Space Grotesk (geometric headings)",
+  system: "System fonts (no web fonts)",
+};
+export const RADIUS_OPTIONS = ["none", "small", "large"] as const;
+
+export const appearanceSchema = z.object({
+  accent: z
+    .string()
+    .trim()
+    .superRefine((value, ctx) => {
+      const problem = accentProblem(value);
+      if (problem) ctx.addIssue({ code: "custom", message: problem });
+    }),
+  defaultTheme: z.enum(["light", "dark"]),
+  font: z.enum(FONT_PRESETS),
+  radius: z.enum(RADIUS_OPTIONS),
+});
+
+export const contentSchema = z
+  .object({
+    version: z.literal(1),
+    profile: profileSchema,
+    projects: z.array(projectSchema).max(50, "At most 50 projects"),
+    skills: z.array(skillGroupSchema).max(20, "At most 20 skill groups"),
+    achievements: z.array(achievementSchema).max(50),
+    clubs: z.array(roleEntrySchema).max(30),
+    ventures: z.array(roleEntrySchema).max(20),
+    sports: z.array(simpleItemSchema).max(30),
+    hobbies: z.array(simpleItemSchema).max(30),
+    home: homeSchema,
+    appearance: appearanceSchema,
+  })
+  .superRefine((content, ctx) => {
+    const seenSlugs = new Set<string>();
+    content.projects.forEach((project, index) => {
+      if (seenSlugs.has(project.slug)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["projects", index, "slug"],
+          message: `The slug "${project.slug}" is already used by another project`,
+        });
+      }
+      seenSlugs.add(project.slug);
+    });
+
+    const collections = ["projects", "skills", "achievements", "clubs", "ventures", "sports", "hobbies"] as const;
+    for (const key of collections) {
+      const ids = new Set<string>();
+      (content[key] as { id: string }[]).forEach((item, index) => {
+        if (ids.has(item.id)) {
+          ctx.addIssue({ code: "custom", path: [key, index, "id"], message: "Duplicate id" });
+        }
+        ids.add(item.id);
+      });
+    }
+  });
+
+export type Content = z.infer<typeof contentSchema>;
+export type Profile = z.infer<typeof profileSchema>;
+export type Project = z.infer<typeof projectSchema>;
+export type SkillGroup = z.infer<typeof skillGroupSchema>;
+export type Achievement = z.infer<typeof achievementSchema>;
+export type RoleEntry = z.infer<typeof roleEntrySchema>;
+export type SimpleItem = z.infer<typeof simpleItemSchema>;
+export type Appearance = z.infer<typeof appearanceSchema>;
+export type Link = z.infer<typeof linkSchema>;
+
+export type ValidationResult =
+  | { ok: true; content: Content }
+  | { ok: false; errors: string[] };
+
+const FIELD_NAMES: Record<string, string> = {
+  ventures: "entrepreneurship",
+  hobbies: "hobbies",
+  heroButtons: "hero buttons",
+  repoUrl: "repository URL",
+};
+
+function describePath(path: PropertyKey[], content: unknown): string {
+  const parts: string[] = [];
+  let node: unknown = content;
+  for (const key of path) {
+    if (typeof key === "number") {
+      const item = (node as unknown[] | undefined)?.[key] as Record<string, unknown> | undefined;
+      const name = item && (item.title ?? item.name ?? item.role ?? item.label);
+      parts.push(typeof name === "string" && name ? `"${name}"` : `#${key + 1}`);
+    } else {
+      parts.push(FIELD_NAMES[String(key)] ?? String(key));
+    }
+    node = (node as Record<PropertyKey, unknown> | undefined)?.[key];
+  }
+  return parts.join(" › ");
+}
+
+/** Validate a full content document and return readable error messages. */
+export function validateContent(input: unknown): ValidationResult {
+  const result = contentSchema.safeParse(input);
+  if (result.success) return { ok: true, content: result.data };
+  const errors = result.error.issues.map((issue) => {
+    const where = describePath(issue.path, input);
+    return where ? `${where}: ${issue.message}` : issue.message;
+  });
+  return { ok: false, errors: [...new Set(errors)] };
+}
+
+/** Lower-case, dash-separated slug for a title. */
+export function slugify(input: string): string {
+  return input
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80)
+    .replace(/-+$/g, "");
+}
