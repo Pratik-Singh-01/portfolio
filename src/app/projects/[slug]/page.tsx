@@ -4,6 +4,11 @@ import { SiteFrame } from "@/components/site/frame";
 import { ProjectDetail } from "@/components/site/project-detail";
 import { getPublishedContent } from "@/lib/content/store";
 
+// Blocking route: pages are still prerendered from generateStaticParams, but each
+// render completes on the server before responding. This keeps re-renders after
+// Publish working and gives unknown slugs a real 404 status.
+export const instant = false;
+
 async function findProject(slug: string) {
   const content = await getPublishedContent();
   return { content, project: content.projects.find((p) => p.visible && p.slug === slug) };

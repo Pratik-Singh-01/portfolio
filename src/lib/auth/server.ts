@@ -14,9 +14,11 @@ export type AdminContext = { session: SessionPayload; config: AuthConfig };
 
 /** Reads and verifies the session cookie on the server. */
 export async function getSession(): Promise<AdminContext | null> {
+  // Read the cookie first, always: this marks every admin page as request-time
+  // rendered, even when auth is not configured at build time.
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
   const config = getAuthConfig();
   if (!config) return null;
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
   const pv = await passwordFingerprint(config.sessionSecret, config.passwordHash);
   const session = await verifySessionToken(token, config.sessionSecret, pv);
   return session ? { session, config } : null;

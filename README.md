@@ -1,0 +1,105 @@
+# Pratik Singh · Portfolio
+
+A minimalist one-page portfolio with a private admin area at `/admin` for editing all content.
+
+- **Stack:** Next.js 16 (App Router, Cache Components), TypeScript, Tailwind CSS 4, PostgreSQL with Prisma 6.
+- **Content:** stored as one validated JSON document per state (`draft` and `published`) in the `ContentDocument` table.
+- **Public pages** are server-rendered from the published content and cached. Clicking **Publish** in admin refreshes them.
+- **No analytics, trackers, CMS or paid services.**
+
+## Requirements
+
+- Node.js 20.9 or newer
+- PostgreSQL: Docker for local development, or a free Neon database
+
+## Setup (local)
+
+```bash
+npm install                       # also runs `prisma generate`
+cp .env.example .env              # then fill in the values (see below)
+docker compose up -d              # local Postgres on port 5433
+npm run db:migrate                # create the table
+npm run db:seed                   # load the portfolio content
+npm run admin:hash                # create your admin password hash, paste it into .env
+npm run dev                       # http://localhost:3000 and http://localhost:3000/admin
+```
+
+The Docker database listens on **port 5433**, so it doesn't clash with a locally installed PostgreSQL.
+
+### Environment variables
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Postgres connection. On Neon, use the **pooled** connection string. |
+| `DIRECT_URL` | Direct (non-pooled) connection used by migrations. Locally it is the same as `DATABASE_URL`. |
+| `SITE_URL` | Public URL, e.g. `https://your-domain.com`. Used for canonical links, Open Graph and the sitemap. |
+| `ADMIN_EMAIL` | The email you log in with. |
+| `ADMIN_PASSWORD_HASH` | Output of `npm run admin:hash`. |
+| `SESSION_SECRET` | Random string of 32+ characters: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
+
+In production the server **refuses to start** if `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH` or `SESSION_SECRET` is missing or invalid. There is no default password.
+
+## Admin login
+
+1. Run `npm run admin:hash` and type a password (at least 12 characters) twice. Input is hidden.
+2. It prints `ADMIN_PASSWORD_HASH=...`. Put that line in `.env`, or in Vercel's environment variables.
+3. Restart the server or redeploy. Changing the hash signs out every existing session.
+
+The printed value is a base64-encoded bcrypt hash. Raw bcrypt hashes contain `$`, which `.env` loaders would try to expand as variables. Raw hashes are accepted too.
+
+### How the admin area works
+
+- Every edit is saved to the **draft**. **Preview draft** shows it at `/preview`, and only you can see it. **Publish** makes it live. **Discard changes** resets the draft to what is live.
+- **Placeholders:** empty fields never render on the public site. The dashboard lists placeholders still to fill in: your SwasthyaConnect role, the "Currently" line, the Campus dashboard link, clubs and hidden chips.
+- **Export and import:** download one JSON backup, which holds both the draft and the live content. Importing replaces the draft only.
+
+### Security
+
+- Single admin. The password is checked against the bcrypt hash in the environment, and an unknown email still runs one bcrypt comparison, so response timing doesn't reveal which field was wrong.
+- **Session:** an HMAC-signed cookie, `HttpOnly`, `SameSite=Lax`, `Secure` in production, expiring after 7 days.
+- **Login rate limit:** 5 attempts per 15 minutes per IP, kept in memory. On serverless hosts each instance keeps its own counter.
+- **CSRF:** every admin mutation carries a token bound to the session, checked on the server. Next.js server actions also reject cross-origin requests.
+- **Session checks:** the proxy redirects `/admin` and `/preview` without a session, and every admin page, server action and the export route checks the session again on the server.
+- **Validation:** all input is validated on the server with zod: lengths, http/https-only URLs, unique slugs, and accent-colour contrast.
+- **Plain text only:** content is rendered as plain text, and admin-entered HTML is never rendered.
+- **Search engines:** `/admin` and `/preview` are disallowed in `robots.txt` and sent with `X-Robots-Tag: noindex`.
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Development server |
+| `npm run build` | Production build (`prisma generate` + `next build`) |
+| `npm start` | Run the production build |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | Generate route types, then `tsc --noEmit` |
+| `npm test` | Unit tests for auth logic and content validation (Node's built-in test runner) |
+| `npm run db:migrate` | Apply migrations (`prisma migrate deploy`) |
+| `npm run db:seed` | Load seed content if missing. Safe to re-run. `npm run db:seed -- --force` resets to the seed and **overwrites your edits**. |
+| `npm run admin:hash` | Create the admin password hash |
+
+## Deploy to Vercel (free tier)
+
+1. Create a free Neon project. Copy the **pooled** connection string (its host contains `-pooler`) and the **direct** connection string.
+2. From your machine, point `.env` at Neon (`DATABASE_URL` = pooled, `DIRECT_URL` = direct), then run:
+   ```bash
+   npm run db:migrate
+   npm run db:seed
+   ```
+3. Push the repository to GitHub and import it in Vercel. The framework preset is Next.js, and the default build command (`npm run build`) works.
+4. In Vercel → Settings → Environment Variables, add `DATABASE_URL`, `DIRECT_URL`, `SITE_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH` and `SESSION_SECRET`.
+5. Deploy, then sign in at `https://your-domain/admin`.
+
+If the database can't be reached during a build, the build uses the seed content and replaces it with the real data within a few minutes.
+
+## Project layout
+
+```
+prisma/              schema, migration, seed script
+scripts/             admin:hash
+src/app/             public pages, /admin, /preview, sitemap, robots, OG image
+src/components/      site/ (public UI) and admin/ (forms)
+src/lib/auth/        sessions, CSRF, passwords, rate limit, config
+src/lib/content/     schema (validation), seed data, store (DB access)
+tests/               unit tests
+```
