@@ -78,9 +78,47 @@ export const PROJECT_STATUS_LABELS: Record<(typeof PROJECT_STATUSES)[number], st
   private: "Private",
 };
 
+/**
+ * Images may live on this site: /shots/... are files shipped in public/shots,
+ * /media/... are images uploaded from the admin area and stored in the database.
+ */
+export const LOCAL_IMAGE_PATTERN = /^\/(shots|media)\/[A-Za-z0-9][A-Za-z0-9._/-]*$/;
+
+export function isImageUrl(value: string): boolean {
+  return (LOCAL_IMAGE_PATTERN.test(value) && !value.includes("..")) || isHttpUrl(value);
+}
+
 export const galleryImageSchema = z.object({
-  url: z.string().trim().max(500).refine(isHttpUrl, "Image URL must start with http:// or https://"),
+  url: z
+    .string()
+    .trim()
+    .max(500)
+    .refine(isImageUrl, "Image URL must start with http:// or https://, or be an uploaded /media/… or /shots/… path"),
   caption: text(150),
+});
+
+export const SNIPPET_KINDS = ["sql", "terminal", "json", "code", "text"] as const;
+export type SnippetKind = (typeof SNIPPET_KINDS)[number];
+export const SNIPPET_KIND_LABELS: Record<SnippetKind, string> = {
+  sql: "Database query",
+  terminal: "Terminal output",
+  json: "API response (JSON)",
+  code: "Code",
+  text: "Plain output",
+};
+
+/** A block of real output shown on the case study: a DB query result, test run, API response… */
+export const snippetSchema = z.object({
+  id: idSchema,
+  title: requiredText(100),
+  kind: z.enum(SNIPPET_KINDS).default("text"),
+  caption: text(300).default(""),
+  // Leading spaces are kept: they align table columns in query output.
+  content: z
+    .string()
+    .transform((v) => v.replace(/\r\n/g, "\n").replace(/\s+$/, ""))
+    .refine((v) => v.trim().length > 0, "Required")
+    .refine((v) => v.length <= 8000, "Must be at most 8000 characters"),
 });
 
 export const projectSchema = z.object({
@@ -99,9 +137,35 @@ export const projectSchema = z.object({
   tags: z.array(requiredText(30)).max(8, "At most 8 tags").default([]),
   problem: text(2000).default(""),
   challenges: text(3000).default(""),
-  gallery: z.array(galleryImageSchema).max(12, "At most 12 images").default([]),
+  gallery: z.array(galleryImageSchema).max(16, "At most 16 images").default([]),
+  snippets: z.array(snippetSchema).max(8, "At most 8 output snippets").default([]),
   status: z.enum(PROJECT_STATUSES).default(""),
   featured: z.boolean().default(false),
+  visible: z.boolean().default(true),
+});
+
+/** A downloadable file shipped in public/decks, or any http(s) URL. Empty = hidden. */
+const deckUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((v) => v === "" || isHttpUrl(v) || (/^\/decks\/[A-Za-z0-9][A-Za-z0-9._-]*$/.test(v) && !v.includes("..")), "Use https://…, a /decks/… file, or leave empty");
+
+/** A hackathon entry, e.g. Smart India Hackathon, with its pitch deck slides. */
+export const hackathonSchema = z.object({
+  id: idSchema,
+  name: requiredText(120),
+  year: text(20).default(""),
+  result: text(80).default(""),
+  problemId: text(40).default(""),
+  problemTitle: text(200).default(""),
+  theme: text(120).default(""),
+  team: text(120).default(""),
+  summary: text(1500).default(""),
+  /** Slug of the project that came out of it; links both ways. Empty = none. */
+  projectSlug: z.union([z.literal(""), slugSchema]).default(""),
+  deckUrl: deckUrl.default(""),
+  slides: z.array(galleryImageSchema).max(20, "At most 20 slides").default([]),
   visible: z.boolean().default(true),
 });
 
@@ -148,6 +212,7 @@ export const SECTION_KEYS = [
   "hero",
   "stats",
   "projects",
+  "hackathons",
   "skills",
   "achievements",
   "clubs",
@@ -160,6 +225,7 @@ export const SECTION_LABELS: Record<SectionKey, string> = {
   hero: "Hero",
   stats: "Stats strip",
   projects: "Projects",
+  hackathons: "Hackathons (Smart India Hackathon)",
   skills: "Skills",
   achievements: "Journey (achievements)",
   clubs: "Clubs and leadership",
@@ -246,6 +312,7 @@ export const contentSchema = z
     version: z.literal(1),
     profile: profileSchema,
     projects: z.array(projectSchema).max(50, "At most 50 projects"),
+    hackathons: z.array(hackathonSchema).max(20, "At most 20 hackathons").default([]),
     skills: z.array(skillGroupSchema).max(20, "At most 20 skill groups"),
     achievements: z.array(achievementSchema).max(50),
     clubs: z.array(roleEntrySchema).max(30),
@@ -267,9 +334,17 @@ export const contentSchema = z
         });
       }
       seenSlugs.add(project.slug);
+
+      const snippetIds = new Set<string>();
+      project.snippets.forEach((snippet, s) => {
+        if (snippetIds.has(snippet.id)) {
+          ctx.addIssue({ code: "custom", path: ["projects", index, "snippets", s, "id"], message: "Duplicate snippet id" });
+        }
+        snippetIds.add(snippet.id);
+      });
     });
 
-    const collections = ["projects", "skills", "achievements", "clubs", "ventures", "sports", "hobbies"] as const;
+    const collections = ["projects", "hackathons", "skills", "achievements", "clubs", "ventures", "sports", "hobbies"] as const;
     for (const key of collections) {
       const ids = new Set<string>();
       (content[key] as { id: string }[]).forEach((item, index) => {
@@ -292,6 +367,9 @@ export type Appearance = z.infer<typeof appearanceSchema>;
 export type Link = z.infer<typeof linkSchema>;
 export type Features = z.infer<typeof featuresSchema>;
 export type Stat = z.infer<typeof statSchema>;
+export type Snippet = z.infer<typeof snippetSchema>;
+export type Hackathon = z.infer<typeof hackathonSchema>;
+export type GalleryImage = z.infer<typeof galleryImageSchema>;
 
 export type ValidationResult =
   | { ok: true; content: Content }

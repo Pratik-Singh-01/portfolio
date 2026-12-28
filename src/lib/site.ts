@@ -22,6 +22,7 @@ export type PublicView = ReturnType<typeof publicView>;
 /** Everything the public site shows: hidden items and empty placeholders are removed here. */
 export function publicView(content: Content) {
   const projects = content.projects.filter((p) => p.visible);
+  const hackathons = content.hackathons.filter((h) => h.visible);
   const skills = content.skills.filter((g) => g.visible && g.items.length > 0);
   const achievements = content.achievements.filter((a) => a.visible);
   const clubs = content.clubs.filter((c) => c.visible);
@@ -34,6 +35,7 @@ export function publicView(content: Content) {
     hero: true,
     stats: content.home.stats.length > 0,
     projects: projects.length > 0,
+    hackathons: hackathons.length > 0,
     skills: skills.length > 0,
     achievements: achievements.length > 0,
     clubs: clubs.length > 0,
@@ -46,6 +48,7 @@ export function publicView(content: Content) {
     projects,
     featured: projects.filter((p) => p.featured),
     otherProjects: projects.filter((p) => !p.featured),
+    hackathons,
     skills,
     achievements,
     clubs,

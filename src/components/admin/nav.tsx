@@ -10,6 +10,7 @@ const GROUPS: { title: string; links: { href: string; label: string }[] }[] = [
     links: [
       { href: "/admin/profile", label: "Profile" },
       { href: "/admin/projects", label: "Projects" },
+      { href: "/admin/hackathons", label: "Hackathons (SIH)" },
       { href: "/admin/skills", label: "Skills" },
       { href: "/admin/lists/achievements", label: "Achievements" },
       { href: "/admin/lists/clubs", label: "Clubs and leadership" },

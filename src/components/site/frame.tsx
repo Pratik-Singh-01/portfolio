@@ -16,6 +16,7 @@ export function SiteFrame({ content, basePath, banner, children }: { content: Co
   const items: NavItem[] = [
     { id: "home", label: "Home", anchor: "hero", route: "/" },
     { id: "projects", label: "Projects", anchor: on("projects") ? "projects" : undefined, route: "/projects" },
+    ...(on("hackathons") ? [{ id: "hackathons", label: "SIH", anchor: "hackathons" }] : []),
     ...(on("skills") ? [{ id: "skills", label: "Skills", anchor: "skills" }] : []),
     { id: "journey", label: "Journey", anchor: on("achievements") ? "journey" : undefined, route: "/journey" },
     ...(on("beyond") ? [{ id: "beyond", label: "Beyond code", anchor: "beyond" }] : []),

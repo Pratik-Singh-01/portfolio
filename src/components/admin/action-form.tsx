@@ -10,6 +10,11 @@ export function CsrfProvider({ token, children }: { token: string; children: Rea
   return <CsrfContext value={token}>{children}</CsrfContext>;
 }
 
+/** The CSRF token, for admin components that call server actions without an ActionForm. */
+export function useCsrf(): string {
+  return useContext(CsrfContext);
+}
+
 type Props = {
   action: (formData: FormData) => Promise<ActionResult | void>;
   children: ReactNode;

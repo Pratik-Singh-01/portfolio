@@ -61,6 +61,9 @@ The printed value is a base64-encoded bcrypt hash. Raw bcrypt hashes contain `$`
 
 - Every edit is saved to the **draft**. **Preview draft** shows it at `/preview`, and only you can see it. **Publish** makes it live. **Discard changes** resets the draft to what is live.
 - **Placeholders:** empty fields never render on the public site. The dashboard lists placeholders still to fill in: your SwasthyaConnect role, the "Currently" line, the Campus dashboard link, clubs and hidden chips.
+- **Screenshots and output snippets:** each project page in admin has a **Screenshots** panel (upload PNG, JPEG, WebP or GIF; large images are resized to 2000 px WebP in the browser, 4 MB max each, 16 per project) and an **Output snippets** panel (database query results, test runs, API responses, shown as plain text with spacing kept, 8 per project). Uploads are stored in Postgres (`MediaAsset`) and served at `/media/<id>`. Captions and order are edited in the gallery box; the first image is the cover. **Export and import → Uploaded images** deletes uploads that nothing uses any more.
+- **Hackathons (Smart India Hackathon):** Admin → **Hackathons** edits each entry (problem statement, team, result, summary, deck PDF link, slides) and uploads slide images. They show in a home page section (on/off under **Home page**) with the slides in a lightbox. Linking a project adds a "Built for …" note to its case study; FarmLink is linked to SIH 2024.
+- **Bundled content:** `public/shots/` holds screenshots from local runs of the projects and the SIH deck slides, `public/decks/` the deck PDFs; `src/lib/content/project-media.ts` and `hackathons.ts` list them. After a deploy, the admin **Dashboard** offers **Add them to the draft**, which fills in only what is missing and never changes your edits. `npm run content:media` does the same from the command line (`-- --dry` to preview).
 - **Export and import:** download one JSON backup, which holds both the draft and the live content. Importing replaces the draft only.
 
 ### Security
@@ -87,6 +90,7 @@ The printed value is a base64-encoded bcrypt hash. Raw bcrypt hashes contain `$`
 | `npm run db:migrate` | Apply migrations (`prisma migrate deploy`) |
 | `npm run db:seed` | Load seed content if missing. Safe to re-run. `npm run db:seed -- --force` resets to the seed and **overwrites your edits**. |
 | `npm run admin:hash` | Create the admin password hash |
+| `npm run content:media` | Add the bundled project screenshots and output snippets to the draft (only what is missing) |
 
 ## Deploy to Vercel (free tier)
 
@@ -96,7 +100,7 @@ The printed value is a base64-encoded bcrypt hash. Raw bcrypt hashes contain `$`
    npm run db:migrate
    npm run db:seed
    ```
-3. Push the repository to GitHub and import it in Vercel. The framework preset is Next.js, and the default build command (`npm run build`) works.
+3. Push the repository to GitHub and import it in Vercel. The framework preset is Next.js. Vercel runs `npm run vercel-build`, which applies pending database migrations (`prisma migrate deploy`, using `DIRECT_URL`) before building.
 4. In Vercel → Settings → Environment Variables, add `DATABASE_URL`, `DIRECT_URL`, `SITE_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH` and `SESSION_SECRET`.
 5. Deploy, then sign in at `https://your-domain/admin`.
 

@@ -16,3 +16,14 @@ model ContentDocument {
   data      Json
   updatedAt DateTime @updatedAt
 }
+
+// Images uploaded from the admin area, served at /media/<id>.
+// Stored in Postgres so uploads work on serverless hosts with no writable disk.
+model MediaAsset {
+  id          String   @id
+  contentType String
+  filename    String
+  size        Int
+  bytes       Bytes
+  createdAt   DateTime @default(now())
+}

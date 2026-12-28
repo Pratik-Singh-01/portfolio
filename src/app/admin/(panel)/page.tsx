@@ -1,7 +1,10 @@
 import Link from "next/link";
-import { PageTitle, Panel } from "@/components/admin/fields";
+import { ActionForm } from "@/components/admin/action-form";
+import { Button, PageTitle, Panel } from "@/components/admin/fields";
 import { requireSession } from "@/lib/auth/server";
+import { addBundledContent } from "@/lib/content/bundled";
 import { getEditorState } from "@/lib/content/store";
+import { addBundledContentAction } from "../actions";
 
 export const instant = false;
 export const metadata = { title: "Dashboard" };
@@ -28,6 +31,8 @@ export default async function DashboardPage() {
   }
   if (draft.clubs.length <= 1) todo.push({ text: "Clubs and leadership: add your other clubs.", href: "/admin/lists/clubs" });
 
+  const missing = addBundledContent(structuredClone(draft));
+
   const counts = [
     { label: "Projects", value: draft.projects.length, href: "/admin/projects" },
     { label: "Skill groups", value: draft.skills.length, href: "/admin/skills" },
@@ -42,6 +47,19 @@ export default async function DashboardPage() {
         description="Edits are saved as a draft. Use Preview draft to check them, then Publish to make them live."
       />
       <div className="space-y-6">
+        {missing.length > 0 && (
+          <Panel title="New screenshots, output snippets and SIH decks are ready">
+            <p className="text-sm text-muted">These shipped with the latest version of the site. Adding them only fills what is missing; nothing you wrote is changed.</p>
+            <ul className="mt-3 list-disc space-y-0.5 pl-5 text-sm">
+              {missing.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <ActionForm action={addBundledContentAction} className="mt-4">
+              <Button>Add them to the draft</Button>
+            </ActionForm>
+          </Panel>
+        )}
         <Panel title="Status">
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Content, Project } from "@/lib/content/schema";
+import type { Content, Hackathon, Project, Snippet } from "@/lib/content/schema";
 import { projectLinks, publicView, type PublicView } from "@/lib/site";
 import {
   CopyEmail,
@@ -37,6 +37,7 @@ export function HomeView({ content, basePath }: { content: Content; basePath: st
     hero: () => <Hero key="hero" view={view} />,
     stats: () => <Stats key="stats" view={view} />,
     projects: () => <FeaturedProjects key="projects" view={view} basePath={basePath} />,
+    hackathons: () => <Hackathons key="hackathons" view={view} basePath={basePath} />,
     skills: () => <Skills key="skills" view={view} />,
     achievements: () => <JourneyPreview key="achievements" view={view} basePath={basePath} />,
     clubs: () => <Clubs key="clubs" view={view} />,
@@ -157,6 +158,75 @@ function FeaturedProjects({ view, basePath }: { view: PublicView; basePath: stri
         </Reveal>
       )}
     </Section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Hackathons (Smart India Hackathon) with their pitch decks
+// ---------------------------------------------------------------------------
+
+function Hackathons({ view, basePath }: { view: PublicView; basePath: string }) {
+  return (
+    <Section id="hackathons" eyebrow="Smart India Hackathon" title="Hackathons">
+      <div className="space-y-10">
+        {view.hackathons.map((h) => (
+          <HackathonEntry key={h.id} hackathon={h} project={view.projects.find((p) => h.projectSlug && p.slug === h.projectSlug)} basePath={basePath} />
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+function HackathonEntry({ hackathon: h, project, basePath }: { hackathon: Hackathon; project?: Project; basePath: string }) {
+  const facts = [
+    { label: "Problem statement", value: h.problemId },
+    { label: "Theme", value: h.theme },
+    { label: "Team", value: h.team },
+  ].filter((f) => f.value);
+  return (
+    <Reveal>
+      <article id={`hackathon-${h.id}`} aria-labelledby={`hackathon-${h.id}-title`} className="scroll-mt-24 rounded-card border border-border p-5 sm:p-7">
+        <div className="flex flex-wrap items-center gap-2">
+          {h.year && <span className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">{h.year}</span>}
+          {h.result && <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-on-accent">{h.result}</span>}
+        </div>
+        <h3 id={`hackathon-${h.id}-title`} className="mt-2 font-display text-2xl font-semibold tracking-tight">
+          {h.name}
+        </h3>
+        {h.problemTitle && <p className="mt-1 text-lg leading-snug">{h.problemTitle}</p>}
+        {facts.length > 0 && (
+          <dl className="mt-5 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-3">
+            {facts.map((f) => (
+              <div key={f.label}>
+                <dt className="text-xs uppercase tracking-wide text-muted">{f.label}</dt>
+                <dd className="mt-0.5 font-medium">{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {h.summary && <Prose text={h.summary} className="mt-5 max-w-3xl" />}
+        {(h.deckUrl || project) && (
+          <div className="mt-6 flex flex-wrap gap-3">
+            {project && (
+              <Link href={`${basePath}/projects/${project.slug}`} className="inline-flex h-10 items-center rounded-card bg-accent px-4 text-sm font-medium text-on-accent transition hover:opacity-90">
+                See the project: {project.title} →
+              </Link>
+            )}
+            {h.deckUrl && (
+              <a href={h.deckUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-card border border-border px-4 text-sm font-medium transition hover:border-accent hover:text-accent">
+                Open the deck (PDF) ↗
+              </a>
+            )}
+          </div>
+        )}
+        {h.slides.length > 0 && (
+          <div className="mt-6">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-muted">Idea submission deck · {h.slides.length} slides</p>
+            <Gallery images={h.slides} title={`${h.name} deck`} />
+          </div>
+        )}
+      </article>
+    </Reveal>
   );
 }
 
@@ -383,6 +453,30 @@ function CaseSection({ id, title, children }: { id: string; title: string; child
   );
 }
 
+const SNIPPET_BADGES: Record<Snippet["kind"], string> = {
+  sql: "SQL",
+  terminal: "Terminal",
+  json: "JSON",
+  code: "Code",
+  text: "Output",
+};
+
+/** Real output (query results, test runs, API responses) as plain preformatted text. */
+function SnippetBlock({ snippet }: { snippet: Snippet }) {
+  return (
+    <figure className="overflow-hidden rounded-card border border-border">
+      <div className="flex items-center justify-between gap-3 border-b border-border bg-surface px-4 py-2.5">
+        <span className="text-sm font-medium">{snippet.title}</span>
+        <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-medium text-accent">{SNIPPET_BADGES[snippet.kind]}</span>
+      </div>
+      <pre tabIndex={0} aria-label={`${snippet.title} (${SNIPPET_BADGES[snippet.kind]})`} className="max-h-[32rem] overflow-auto bg-bg p-4 font-mono text-xs leading-relaxed">
+        <code>{snippet.content}</code>
+      </pre>
+      {snippet.caption && <figcaption className="border-t border-border px-4 py-2.5 text-xs leading-relaxed text-muted">{snippet.caption}</figcaption>}
+    </figure>
+  );
+}
+
 export function CaseStudyView({ content, project, basePath }: { content: Content; project: Project; basePath: string }) {
   const visible = content.projects.filter((p) => p.visible);
   const index = visible.findIndex((p) => p.id === project.id);
@@ -390,6 +484,8 @@ export function CaseStudyView({ content, project, basePath }: { content: Content
   const next = index < visible.length - 1 ? visible[index + 1] : null;
   const links = projectLinks(project);
   const home = basePath || "/";
+  const hackathon = content.hackathons.find((h) => h.visible && h.projectSlug === project.slug);
+  const hackathonsOnHome = content.home.sections.some((s) => s.key === "hackathons" && s.enabled);
 
   return (
     <article className="pb-8">
@@ -428,7 +524,33 @@ export function CaseStudyView({ content, project, basePath }: { content: Content
             {project.note}
           </p>
         )}
+        {hackathon && (
+          <p className="mt-6 max-w-3xl rounded-card border border-border bg-surface px-4 py-3 text-sm leading-relaxed">
+            Built for <strong>{hackathon.name}</strong>
+            {hackathon.result && ` (${hackathon.result})`}
+            {hackathon.problemId && `, problem statement ${hackathon.problemId}`}
+            {hackathon.problemTitle && `: “${hackathon.problemTitle}”`}
+            {hackathon.team && `, as ${hackathon.team}`}.{" "}
+            {hackathonsOnHome ? (
+              <Link href={`${home}#hackathon-${hackathon.id}`} className="font-medium text-accent hover:underline">
+                See the pitch deck →
+              </Link>
+            ) : (
+              hackathon.deckUrl && (
+                <a href={hackathon.deckUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline">
+                  Open the pitch deck ↗
+                </a>
+              )
+            )}
+          </p>
+        )}
       </header>
+
+      {project.gallery.length > 0 && (
+        <section aria-label="Screenshots" className="mb-12">
+          <Gallery images={project.gallery} title={project.title} cover />
+        </section>
+      )}
 
       <div className="space-y-10">
         {project.problem && (
@@ -451,6 +573,15 @@ export function CaseStudyView({ content, project, basePath }: { content: Content
             <Chips items={project.stack} />
           </CaseSection>
         )}
+        {project.snippets.length > 0 && (
+          <CaseSection id="output" title="Output and data">
+            <div className="space-y-6">
+              {project.snippets.map((snippet) => (
+                <SnippetBlock key={snippet.id} snippet={snippet} />
+              ))}
+            </div>
+          </CaseSection>
+        )}
         {project.challenges && (
           <CaseSection id="challenges" title="Challenges and what I learned">
             <Prose text={project.challenges} />
@@ -467,11 +598,6 @@ export function CaseStudyView({ content, project, basePath }: { content: Content
                 </li>
               ))}
             </ul>
-          </CaseSection>
-        )}
-        {project.gallery.length > 0 && (
-          <CaseSection id="gallery" title="Screenshots">
-            <Gallery images={project.gallery} title={project.title} />
           </CaseSection>
         )}
       </div>

@@ -304,7 +304,7 @@ export function TimelineItem({ id, when, title, subtitle, details }: { id: strin
 // Case study gallery with lightbox (arrow keys, Escape)
 // ---------------------------------------------------------------------------
 
-export function Gallery({ images, title }: { images: { url: string; caption: string }[]; title: string }) {
+export function Gallery({ images, title, cover = false }: { images: { url: string; caption: string }[]; title: string; cover?: boolean }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState(0);
   const open = (i: number) => {
@@ -313,24 +313,45 @@ export function Gallery({ images, title }: { images: { url: string; caption: str
   };
   const step = (d: number) => setIndex((i) => (i + d + images.length) % images.length);
   const current = images[index];
+  // With a cover, the first image is shown large and the rest as thumbnails.
+  const first = cover ? images[0] : null;
+  const thumbs = cover ? images.slice(1) : images;
+  const offset = cover ? 1 : 0;
 
   return (
     <>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {images.map((img, i) => (
-          <li key={img.url + i}>
-            <button
-              type="button"
-              onClick={() => open(i)}
-              className="block aspect-video w-full overflow-hidden rounded-card border border-border bg-surface hover:border-accent"
-              aria-label={`Open image ${i + 1}${img.caption ? `: ${img.caption}` : ""}`}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element -- admin-provided external URLs */}
-              <img src={img.url} alt="" loading="lazy" decoding="async" width={640} height={360} className="size-full object-cover" />
-            </button>
-          </li>
-        ))}
-      </ul>
+      {first && (
+        <figure>
+          <button
+            type="button"
+            onClick={() => open(0)}
+            className="group block w-full overflow-hidden rounded-card border border-border bg-surface transition hover:border-accent"
+            aria-label={`Open image 1${first.caption ? `: ${first.caption}` : ""}`}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- admin-provided URLs, sizes unknown */}
+            <img src={first.url} alt="" decoding="async" fetchPriority="high" className="mx-auto max-h-[70vh] w-auto max-w-full object-contain" />
+          </button>
+          {first.caption && <figcaption className="mt-2 text-sm text-muted">{first.caption}</figcaption>}
+        </figure>
+      )}
+      {thumbs.length > 0 && (
+        <ul className={`grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 ${first ? "mt-4" : ""}`}>
+          {thumbs.map((img, i) => (
+            <li key={img.url + i}>
+              <button
+                type="button"
+                onClick={() => open(i + offset)}
+                className="block aspect-video w-full overflow-hidden rounded-card border border-border bg-surface transition hover:border-accent"
+                aria-label={`Open image ${i + offset + 1}${img.caption ? `: ${img.caption}` : ""}`}
+                title={img.caption || undefined}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- admin-provided external URLs */}
+                <img src={img.url} alt="" loading="lazy" decoding="async" width={640} height={360} className="size-full object-cover object-top" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <dialog
         ref={dialogRef}
         className="lightbox"

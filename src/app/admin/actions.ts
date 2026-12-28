@@ -17,17 +17,22 @@ import {
   verifyLoginToken,
 } from "@/lib/auth/session";
 import { bool, buttonLines, galleryLines, linkLines, lines, list, move, multiline, newId, statLines, str } from "@/lib/content/form";
+import { addBundledContent } from "@/lib/content/bundled";
 import { LISTS, isListKey } from "@/lib/content/lists";
 import {
   PROJECT_STATUSES,
   SECTION_KEYS,
+  SNIPPET_KINDS,
   slugify,
   validateContent,
   type Content,
+  type Hackathon,
   type Project,
   type SectionKey,
+  type Snippet,
 } from "@/lib/content/schema";
-import { PUBLISHED_TAG, discardDraft, getDraftContent, publishDraft, saveDraft } from "@/lib/content/store";
+import { PUBLISHED_TAG, discardDraft, getDraftContent, getEditorState, publishDraft, saveDraft } from "@/lib/content/store";
+import { MAX_FILES_PER_UPLOAD, checkUpload, deleteUnusedMedia, referencedMediaIds, saveMedia } from "@/lib/media";
 
 const SAVED = "Saved to your draft. Use Publish to make it live.";
 
@@ -56,16 +61,19 @@ async function mutateDraft(
   mutate: (draft: Content) => string | void,
   successMessage = SAVED,
 ): Promise<ActionResult> {
-  return guarded(formData, async () => {
-    const draft = structuredClone(await getDraftContent());
-    const problem = mutate(draft);
-    if (problem) return { ok: false, message: problem };
-    const result = validateContent(draft);
-    if (!result.ok) return { ok: false, message: "Not saved. Please fix the following:", errors: result.errors };
-    await saveDraft(result.content);
-    revalidatePath("/admin", "layout");
-    return { ok: true, message: successMessage };
-  });
+  return guarded(formData, () => applyToDraft(mutate, successMessage));
+}
+
+/** The unguarded part of mutateDraft, for actions that run their own checks first. */
+async function applyToDraft(mutate: (draft: Content) => string | void, successMessage = SAVED): Promise<ActionResult> {
+  const draft = structuredClone(await getDraftContent());
+  const problem = mutate(draft);
+  if (problem) return { ok: false, message: problem };
+  const result = validateContent(draft);
+  if (!result.ok) return { ok: false, message: "Not saved. Please fix the following:", errors: result.errors };
+  await saveDraft(result.content);
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: successMessage };
 }
 
 type RowIntent = "up" | "down" | "delete" | "visible" | "featured";
@@ -209,6 +217,7 @@ export async function saveProjectAction(formData: FormData): Promise<ActionResul
   const result = await mutateDraft(formData, (draft) => {
     const status = str(formData, "status");
     const title = str(formData, "title");
+    const existing = draft.projects.find((p) => p.id === existingId);
     const project: Project = {
       id,
       slug: str(formData, "slug") || slugify(title),
@@ -226,6 +235,8 @@ export async function saveProjectAction(formData: FormData): Promise<ActionResul
       problem: multiline(formData, "problem"),
       challenges: multiline(formData, "challenges"),
       gallery: galleryLines(formData, "gallery"),
+      // Snippets have their own forms on the project page.
+      snippets: existing?.snippets ?? [],
       status: (PROJECT_STATUSES as readonly string[]).includes(status) ? (status as Project["status"]) : "",
       featured: bool(formData, "featured"),
       visible: bool(formData, "visible"),
@@ -256,6 +267,166 @@ export async function projectRowAction(formData: FormData): Promise<ActionResult
     },
     rowMessage(formData),
   );
+}
+
+// ---------------------------------------------------------------------------
+// Project screenshots (uploads) and output snippets
+// ---------------------------------------------------------------------------
+
+/** Checks and stores uploaded images; returns their URLs, or an error result. */
+async function storeUploads(formData: FormData, room: number, limit: number): Promise<string[] | ActionResult> {
+  const files = formData.getAll("images").filter((f): f is File => f instanceof File && f.size > 0);
+  if (files.length === 0) return { ok: false, message: "Choose one or more images first." };
+  if (files.length > MAX_FILES_PER_UPLOAD) return { ok: false, message: `Upload at most ${MAX_FILES_PER_UPLOAD} images at a time.` };
+  if (files.length > room) return { ok: false, message: `There is room for ${room} more image${room === 1 ? "" : "s"} (${limit} at most): remove some first.` };
+  // Check every file before storing any of them.
+  const checks = await Promise.all(files.map(checkUpload));
+  const problems = checks.flatMap((c) => (c.ok ? [] : [c.message]));
+  if (problems.length > 0) return { ok: false, message: "Nothing was uploaded:", errors: problems };
+  const urls: string[] = [];
+  for (const [i, check] of checks.entries()) {
+    if (check.ok) urls.push(await saveMedia(check, files[i].name));
+  }
+  return urls;
+}
+
+const addedMessage = (n: number, where: string) => `${n === 1 ? "Image" : `${n} images`} added to the ${where} in your draft. Edit captions and order in the box above.`;
+
+export async function uploadProjectImagesAction(formData: FormData): Promise<ActionResult> {
+  return guarded(formData, async () => {
+    const id = str(formData, "targetId");
+    const caption = str(formData, "caption").slice(0, 150);
+    const project = (await getDraftContent()).projects.find((p) => p.id === id);
+    if (!project) return { ok: false, message: "This project no longer exists. Reload the page." };
+    const urls = await storeUploads(formData, 16 - project.gallery.length, 16);
+    if (!Array.isArray(urls)) return urls;
+    return applyToDraft((draft) => {
+      const target = draft.projects.find((p) => p.id === id);
+      if (!target) return "This project no longer exists. Reload the page.";
+      target.gallery.push(...urls.map((url) => ({ url, caption })));
+    }, addedMessage(urls.length, "gallery"));
+  });
+}
+
+export async function uploadHackathonSlidesAction(formData: FormData): Promise<ActionResult> {
+  return guarded(formData, async () => {
+    const id = str(formData, "targetId");
+    const caption = str(formData, "caption").slice(0, 150);
+    const hackathon = (await getDraftContent()).hackathons.find((h) => h.id === id);
+    if (!hackathon) return { ok: false, message: "This hackathon no longer exists. Reload the page." };
+    const urls = await storeUploads(formData, 20 - hackathon.slides.length, 20);
+    if (!Array.isArray(urls)) return urls;
+    return applyToDraft((draft) => {
+      const target = draft.hackathons.find((h) => h.id === id);
+      if (!target) return "This hackathon no longer exists. Reload the page.";
+      target.slides.push(...urls.map((url) => ({ url, caption })));
+    }, addedMessage(urls.length, "slides"));
+  });
+}
+
+export async function saveHackathonAction(formData: FormData): Promise<ActionResult> {
+  const existingId = str(formData, "id");
+  return mutateDraft(
+    formData,
+    (draft) => {
+      const existing = draft.hackathons.find((h) => h.id === existingId);
+      const hackathon: Hackathon = {
+        id: existingId || newId("h"),
+        name: str(formData, "name"),
+        year: str(formData, "year"),
+        result: str(formData, "result"),
+        problemId: str(formData, "problemId"),
+        problemTitle: str(formData, "problemTitle"),
+        theme: str(formData, "theme"),
+        team: str(formData, "team"),
+        summary: multiline(formData, "summary"),
+        projectSlug: str(formData, "projectSlug"),
+        deckUrl: str(formData, "deckUrl"),
+        slides: existingId ? galleryLines(formData, "slides") : [],
+        visible: existing ? existing.visible : true,
+      };
+      if (existingId) {
+        const index = draft.hackathons.findIndex((h) => h.id === existingId);
+        if (index === -1) return "This hackathon no longer exists. Reload the page.";
+        draft.hackathons[index] = hackathon;
+      } else {
+        draft.hackathons.push(hackathon);
+      }
+    },
+    existingId ? SAVED : "Hackathon added to your draft. Upload its slides below it.",
+  );
+}
+
+export async function hackathonRowAction(formData: FormData): Promise<ActionResult> {
+  return mutateDraft(formData, (draft) => applyRowIntent(draft.hackathons, formData, "hackathon"), rowMessage(formData));
+}
+
+export async function saveSnippetAction(formData: FormData): Promise<ActionResult> {
+  const projectId = str(formData, "projectId");
+  const existingId = str(formData, "snippetId");
+  const kind = str(formData, "kind");
+  // Not trimmed at the start: leading spaces line up table columns.
+  const raw = formData.get("content");
+  const snippet: Snippet = {
+    id: existingId || newId("sn"),
+    title: str(formData, "title"),
+    kind: (SNIPPET_KINDS as readonly string[]).includes(kind) ? (kind as Snippet["kind"]) : "text",
+    caption: multiline(formData, "caption"),
+    content: typeof raw === "string" ? raw.replace(/\r\n/g, "\n").replace(/^\n+/, "").replace(/\s+$/, "") : "",
+  };
+  return mutateDraft(
+    formData,
+    (draft) => {
+      const project = draft.projects.find((p) => p.id === projectId);
+      if (!project) return "This project no longer exists. Reload the page.";
+      if (existingId) {
+        const index = project.snippets.findIndex((s) => s.id === existingId);
+        if (index === -1) return "This snippet no longer exists. Reload the page.";
+        project.snippets[index] = snippet;
+      } else {
+        project.snippets.push(snippet);
+      }
+    },
+    existingId ? SAVED : "Snippet added to your draft.",
+  );
+}
+
+export async function snippetRowAction(formData: FormData): Promise<ActionResult> {
+  return mutateDraft(
+    formData,
+    (draft) => {
+      const project = draft.projects.find((p) => p.id === str(formData, "projectId"));
+      if (!project) return "This project no longer exists. Reload the page.";
+      const id = str(formData, "id");
+      const intent = str(formData, "intent");
+      const index = project.snippets.findIndex((s) => s.id === id);
+      if (index === -1) return "That snippet no longer exists. Reload the page.";
+      if (intent === "up" || intent === "down") move(project.snippets, id, intent);
+      else if (intent === "delete") project.snippets.splice(index, 1);
+      else return "Unknown action.";
+    },
+    rowMessage(formData),
+  );
+}
+
+/** Adds bundled screenshots, snippets and hackathon decks to the draft, filling only what is missing. */
+export async function addBundledContentAction(formData: FormData): Promise<ActionResult> {
+  let count = 0;
+  const result = await mutateDraft(formData, (draft) => {
+    count = addBundledContent(draft).length;
+    if (count === 0) return "Nothing to add: the draft already has everything.";
+  });
+  return result.ok ? { ok: true, message: `Added ${count} item${count === 1 ? "" : "s"} to your draft. Use Preview draft to check, then Publish.` } : result;
+}
+
+/** Removes uploaded images that neither the draft nor the live site uses any more. */
+export async function deleteUnusedMediaAction(formData: FormData): Promise<ActionResult> {
+  return guarded(formData, async () => {
+    const state = await getEditorState();
+    const removed = await deleteUnusedMedia(referencedMediaIds(state.draft, state.published));
+    revalidatePath("/admin", "layout");
+    return { ok: true, message: removed === 0 ? "No unused uploads found." : `Deleted ${removed} unused upload${removed === 1 ? "" : "s"}.` };
+  });
 }
 
 // ---------------------------------------------------------------------------

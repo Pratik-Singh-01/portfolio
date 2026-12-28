@@ -16,6 +16,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  experimental: {
+    // Screenshot uploads: the admin page sends one image (max 4 MB) per request,
+    // which stays under Vercel's 4.5 MB request limit.
+    serverActions: { bodySizeLimit: "4.5mb" },
+  },
   turbopack: {
     rules: {
       "*.css": {

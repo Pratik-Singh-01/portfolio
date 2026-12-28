@@ -1,4 +1,6 @@
 import type { Content } from "./schema";
+import { farmlinkDetails, seedHackathons } from "./hackathons";
+import { projectMedia } from "./project-media";
 
 /**
  * Seed content, taken from Pratik's brief. Empty strings are deliberate
@@ -40,6 +42,7 @@ export const seedContent: Content = {
       problem: "",
       challenges: "",
       gallery: [],
+      snippets: [],
       status: "",
       featured: true,
       visible: true,
@@ -62,6 +65,7 @@ export const seedContent: Content = {
       problem: "",
       challenges: "",
       gallery: [],
+      snippets: [],
       status: "",
       featured: true,
       visible: true,
@@ -84,6 +88,7 @@ export const seedContent: Content = {
       problem: "",
       challenges: "",
       gallery: [],
+      snippets: [],
       status: "",
       featured: true,
       visible: true,
@@ -106,6 +111,7 @@ export const seedContent: Content = {
       problem: "",
       challenges: "",
       gallery: [],
+      snippets: [],
       status: "",
       featured: false,
       visible: true,
@@ -128,6 +134,7 @@ export const seedContent: Content = {
       problem: "",
       challenges: "",
       gallery: [],
+      snippets: [],
       status: "",
       featured: false,
       visible: true,
@@ -149,11 +156,13 @@ export const seedContent: Content = {
       problem: "",
       challenges: "",
       gallery: [],
+      snippets: [],
       status: "",
       featured: false,
       visible: true,
     },
   ],
+  hackathons: structuredClone(seedHackathons),
   skills: [
     { id: "sk-languages", name: "Languages", items: ["Python", "Java", "C++", "SQL", "TypeScript"], hiddenItems: [], visible: true },
     { id: "sk-backend", name: "Backend", items: ["FastAPI", "NestJS", "REST APIs", "JWT authentication"], hiddenItems: [], visible: true },
@@ -177,7 +186,7 @@ export const seedContent: Content = {
   ],
   achievements: [
     { id: "a-sih-2025", when: "2025", title: "Finalist, Smart India Hackathon 2025", detail: "Nirvana, an AI telehealth concept", more: "", visible: true },
-    { id: "a-sih-2024", when: "2024", title: "Finalist, Smart India Hackathon 2024", detail: "", more: "", visible: true },
+    { id: "a-sih-2024", when: "2024", title: "Finalist, Smart India Hackathon 2024", detail: "FarmLink, direct market access for farmers", more: "", visible: true },
     { id: "a-hackmit-2024", when: "2024", title: "Winner, Hack-MIT Hackathon 2024", detail: "1st place among 25+ teams (FarmLink)", more: "", visible: true },
     { id: "a-basketball", when: "Basketball", title: "District-level player", detail: "", more: "", visible: true },
     { id: "a-problem-solving", when: "Problem solving", title: "150+ problems on LeetCode and HackerRank", detail: "C++, Java", more: "", visible: true },
@@ -249,3 +258,20 @@ export const seedContent: Content = {
   },
   features: { animations: true, cursorGlow: true, shortcuts: true, easterEgg: true },
 };
+
+// Screenshots and output snippets live in project-media.ts.
+for (const project of seedContent.projects) {
+  const media = projectMedia[project.id];
+  if (media) {
+    project.gallery = structuredClone(media.gallery);
+    project.snippets = structuredClone(media.snippets);
+  }
+}
+
+// FarmLink is the Smart India Hackathon 2024 project.
+const farmlink = seedContent.projects.find((p) => p.id === "p-farmlink");
+if (farmlink) {
+  farmlink.context = farmlinkDetails.context;
+  farmlink.description = farmlinkDetails.description;
+  farmlink.stack = [...farmlinkDetails.stack];
+}
