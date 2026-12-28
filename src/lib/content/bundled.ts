@@ -1,6 +1,6 @@
-import { corrections, farmlinkDetails, seedHackathons } from "./hackathons";
+import { corrections, farmlinkDetails, previousHackathonValues, seedHackathons } from "./hackathons";
 import { projectMedia } from "./project-media";
-import type { Content } from "./schema";
+import type { Content, Hackathon } from "./schema";
 
 /**
  * Adds the content that ships with the code (project screenshots and output
@@ -96,6 +96,8 @@ function addBundledHackathons(draft: Content): string[] {
   seedHackathons.forEach((seed, seedIndex) => {
     const existing = draft.hackathons.find((h) => h.id === seed.id);
     if (existing) {
+      const updated = updateHackathonText(existing, seed);
+      if (updated.length) changes.push(`${seed.name}: ${updated.join(", ")}`);
       const added = (["slides", "photos"] as const).map((field) => {
         const urls = new Set(existing[field].map((g) => g.url));
         const images = seed[field].filter((g) => !urls.has(g.url)).slice(0, Math.max(0, 20 - existing[field].length));
@@ -127,4 +129,16 @@ function addBundledHackathons(draft: Content): string[] {
 /** True when the draft is missing any bundled content (for the admin dashboard prompt). */
 export function hasMissingBundledContent(draft: Content): boolean {
   return addBundledContent(structuredClone(draft)).length > 0;
+}
+
+/** Updates fields that still hold a value an earlier version shipped (see previousHackathonValues). */
+function updateHackathonText(existing: Hackathon, seed: Hackathon): string[] {
+  const updated: string[] = [];
+  for (const [field, old] of Object.entries(previousHackathonValues[seed.id] ?? {}) as [keyof Hackathon, string][]) {
+    if (existing[field] === old && seed[field] !== old) {
+      (existing as Record<string, unknown>)[field] = seed[field];
+      updated.push(field === "deckUrl" ? "deck" : field === "problemTitle" ? "problem" : field);
+    }
+  }
+  return updated;
 }

@@ -178,6 +178,7 @@ describe("adding bundled content to an existing draft", () => {
     draft.home.stats.find((s) => s.label === "Hackathons")!.value = 3;
 
     const changes = addBundledContent(draft);
+    assert.equal(draft.hackathons.length, 6);
     assert.deepEqual(
       draft.hackathons.map((h) => h.id),
       ["h-hackmit-ideathon-2024", "h-sih-2024", "h-hackmit-2025", "h-mufg-2025", "h-workathon", "h-sih-2025"],
@@ -188,6 +189,27 @@ describe("adding bundled content to an existing draft", () => {
     assert.equal(draft.home.stats.find((s) => s.label === "Hackathons")!.value, 6);
     assert.ok(changes.some((c) => c.includes("1 photo")));
     assert.deepEqual(addBundledContent(draft), []);
+  });
+
+  test("placeholders shipped earlier are filled in, edited ones are not", async () => {
+    const { addBundledContent } = await import("../src/lib/content/bundled");
+    const { previousHackathonValues } = await import("../src/lib/content/hackathons");
+    const draft = clone();
+    const workathon = draft.hackathons.find((h) => h.id === "h-workathon")!;
+    Object.assign(workathon, { name: "Workathon", year: "", result: "", problemTitle: "", theme: "", team: "", summary: "", deckUrl: "", slides: [] });
+    const hackmit = draft.hackathons.find((h) => h.id === "h-hackmit-2025")!;
+    Object.assign(hackmit, { summary: previousHackathonValues["h-hackmit-2025"].summary, team: "My team name", deckUrl: "", slides: [] });
+
+    addBundledContent(draft);
+    assert.equal(workathon.name, "Hack MIT-WPU Workathon 2025");
+    assert.equal(workathon.result, "Finalist");
+    assert.equal(workathon.slides.length, 9);
+    assert.equal(hackmit.team, "My team name");
+    assert.equal(hackmit.deckUrl, "/decks/hackmit-2025-farmlink.pdf");
+    assert.ok(hackmit.summary.includes("CloudFormation"));
+    assert.equal(hackmit.slides.length, 13);
+    assert.deepEqual(addBundledContent(draft), []);
+    assert.ok(validateContent(draft).ok);
   });
 
   test("edited text and a custom hackathon order are left alone", async () => {

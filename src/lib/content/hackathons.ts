@@ -5,6 +5,9 @@ const deck = (slug: string, captions: string[]) =>
 
 const blank: Omit<Hackathon, "id" | "name" | "year" | "visible"> = { result: "", problemId: "", problemTitle: "", theme: "", team: "", summary: "", projectSlug: "", deckUrl: "", slides: [], photos: [] };
 
+const HACKMIT_2025_SUMMARY =
+  "Won the AWS Reforge track at Hack MIT-WPU 2025, held 26 to 28 March 2025 at MIT World Peace University, Pune, with FarmLink, the farmer-to-buyer marketplace first pitched at Smart India Hackathon 2024. For the cloud track the team rebuilt it on AWS: a Flutter app calling API Gateway and Lambda functions, structured data in RDS (MySQL) and the rest in DynamoDB, produce photos in S3, credentials in Secrets Manager, and SageMaker for the AI quality check, all defined in CloudFormation inside a VPC.\n\nThe team took home the winner's trophy, medals and certificates of excellence.";
+
 /**
  * Hackathons, oldest first. Deck slides and photos are in public/shots, the
  * original PDFs in public/decks. Used by the seed and by `npm run content:media`,
@@ -50,9 +53,25 @@ export const seedHackathons: Hackathon[] = [
     year: "2025",
     result: "Winner, AWS Reforge track",
     theme: "AWS Reforge (cloud)",
-    summary:
-      "Won the AWS Reforge track at Hack MIT-WPU 2025, held 26 to 28 March 2025 at MIT World Peace University, Pune, with FarmLink, the farmer-to-buyer marketplace first pitched at Smart India Hackathon 2024. The team took home the winner's trophy, medals and certificates of excellence.",
+    team: "Team Phoenix: Artham Sinha, Ausaf Ahmed, Ojas Jain, Pranav Joshi, Pratik Singh",
+    summary: HACKMIT_2025_SUMMARY,
     projectSlug: "farmlink",
+    deckUrl: "/decks/hackmit-2025-farmlink.pdf",
+    slides: deck("hackmit-2025", [
+      "Hack MIT-WPU 2025: one hackathon, thirteen tracks",
+      "FarmLink: a cloud-powered agri marketplace",
+      "Problem and need statement",
+      "Proposed solution: user personas and how FarmLink raises farmers' profit by 20 to 35%",
+      "Model workflow, app interface, and the AWS stack: Flutter, RDS, Lambda and API Gateway",
+      "Impacts and benefits",
+      "Feasibility and viability, compared with Kisan Konnect, and future scope",
+      "Research and references",
+      "CloudFormation stack: VPC, RDS, DynamoDB, S3, Secrets Manager, API Gateway and five Lambda functions",
+      "Sequence diagram: from the mobile app through API Gateway and Lambda to the data stores and SageMaker",
+      "Interaction diagram",
+      "Activity diagram: request validation and routing",
+      "Frontend: sales analytics, price negotiation, listings and incoming orders",
+    ]),
     photos: [
       { url: "/shots/hackmit-2025/team-trophy.webp", caption: "The team with the Hack MIT-WPU winner's trophy and medals" },
       { url: "/shots/hackmit-2025/award-ceremony.webp", caption: "Receiving the award at Hack MIT-WPU 2025" },
@@ -89,8 +108,26 @@ export const seedHackathons: Hackathon[] = [
   {
     ...blank,
     id: "h-workathon",
-    name: "Workathon",
-    year: "",
+    name: "Hack MIT-WPU Workathon 2025",
+    year: "2025",
+    result: "Finalist",
+    problemTitle: "LaunchLab: an AI framework for validating product ideas",
+    theme: "Product validation, AI",
+    team: "Team Phoenix: Artham Sinha, Aashi Gupta, Ausaf Ahmed, Ojas Jain, Pranav Joshi, Pratik Singh",
+    summary:
+      "LaunchLab helps businesses test new product ideas before they spend on them: AI competitor-gap analysis and trend prediction, automated testing against user personas, A/B tested pricing and ads, and post-launch feedback monitoring, in one guided flow. The deck walks a new smart water bottle through all four phases, from market research to scaling production.\n\nPlanned stack: Next.js, Tailwind CSS and shadcn/ui on the front end; Node.js, Express and Firebase Firestore behind it; Python with the OpenAI API for NLP, sentiment analysis and persona generation; deployed on Vercel and Firebase Hosting.",
+    deckUrl: "/decks/hackmit-workathon-2025-launchlab.pdf",
+    slides: deck("workathon-2025", [
+      "Hack MIT-WPU 2025: one hackathon, thirteen tracks",
+      "LaunchLab: the ultimate idea validation framework",
+      "About the idea: overview, problem and need statements",
+      "Technical approach: front end, back end, database, AI processing and deployment",
+      "How the model works, using a new smart water bottle as the example",
+      "Prior art compared with the proposed solution",
+      "USP, impact and benefits",
+      "Feasibility and a five-year strategy",
+      "Research and references",
+    ]),
     visible: true,
   },
   {
@@ -118,6 +155,21 @@ export const seedHackathons: Hackathon[] = [
     visible: true,
   },
 ];
+
+/**
+ * Values an earlier version of the code shipped for a bundled hackathon. A
+ * field still holding exactly that value is updated to the current one;
+ * anything edited in the admin is left alone.
+ */
+export const previousHackathonValues: Record<string, Partial<Record<keyof Hackathon, string>>> = {
+  "h-hackmit-2025": {
+    team: "",
+    deckUrl: "",
+    summary:
+      "Won the AWS Reforge track at Hack MIT-WPU 2025, held 26 to 28 March 2025 at MIT World Peace University, Pune, with FarmLink, the farmer-to-buyer marketplace first pitched at Smart India Hackathon 2024. The team took home the winner's trophy, medals and certificates of excellence.",
+  },
+  "h-workathon": { name: "Workathon", year: "", result: "", problemTitle: "", theme: "", team: "", summary: "", deckUrl: "" },
+};
 
 /**
  * Text from the first version of the seed that turned out to be wrong. A
