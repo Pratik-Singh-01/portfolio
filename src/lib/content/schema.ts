@@ -371,6 +371,13 @@ export type Features = z.infer<typeof featuresSchema>;
 export type Stat = z.infer<typeof statSchema>;
 export type Snippet = z.infer<typeof snippetSchema>;
 export type Hackathon = z.infer<typeof hackathonSchema>;
+
+/** URL segment of a hackathon's page: its id without the "h-" prefix (ids are unique). */
+export const hackathonSlug = (h: Pick<Hackathon, "id">) => h.id.replace(/^h-/, "");
+
+/** An entry with only a name and year is a line on the home page, not a page of its own. */
+export const hackathonHasPage = (h: Hackathon) =>
+  Boolean(h.summary || h.deckUrl || h.photos.length || h.slides.length || h.problemTitle || h.team || h.theme);
 export type GalleryImage = z.infer<typeof galleryImageSchema>;
 
 export type ValidationResult =

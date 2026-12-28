@@ -107,6 +107,14 @@ describe("hackathons", () => {
     }
   });
 
+  test("each hackathon with details has a unique page slug; placeholders have no page", async () => {
+    const { hackathonHasPage, hackathonSlug } = await import("../src/lib/content/schema");
+    const slugs = seedContent.hackathons.map(hackathonSlug);
+    assert.equal(new Set(slugs).size, slugs.length);
+    assert.equal(hackathonSlug({ id: "h-sih-2024" }), "sih-2024");
+    assert.deepEqual(seedContent.hackathons.filter((h) => !hackathonHasPage(h)).map((h) => h.id), ["h-hackmit-ideathon-2024"]);
+  });
+
   test("FarmLink is linked to SIH 2024 and Hack MIT-WPU 2025, in timeline order", () => {
     const linked = seedContent.hackathons.filter((h) => h.projectSlug === "farmlink").map((h) => h.name);
     assert.deepEqual(linked, ["Smart India Hackathon 2024", "Hack MIT-WPU 2025"]);

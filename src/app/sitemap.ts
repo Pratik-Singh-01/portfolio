@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { hackathonHasPage, hackathonSlug } from "@/lib/content/schema";
 import { getPublishedContent } from "@/lib/content/store";
 import { siteUrl } from "@/lib/site";
 
@@ -13,5 +14,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...content.projects
       .filter((p) => p.visible)
       .map((p) => ({ url: `${base}/projects/${p.slug}`, changeFrequency: "monthly" as const, priority: 0.7 })),
+    ...content.hackathons
+      .filter((h) => h.visible && hackathonHasPage(h))
+      .map((h) => ({ url: `${base}/hackathons/${hackathonSlug(h)}`, changeFrequency: "yearly" as const, priority: 0.6 })),
   ];
 }

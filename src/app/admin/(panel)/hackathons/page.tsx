@@ -17,7 +17,7 @@ export default async function HackathonsPage() {
     <>
       <PageTitle
         title="Hackathons"
-        description="Shown in the Hackathons section of the home page, in this order (oldest first reads best). Each entry can have a pitch deck as slides and its own photos and certificates. Entries with only a name and year show as short lines until you fill them in. Linking a project adds a note to its case study. Turn the section on or off under Home page."
+        description="Listed in the Hackathons section of the home page, in this order (oldest first reads best). Each entry with details gets its own page with the summary, photos and certificates, and the deck PDF shown inline; entries with only a name and year stay a short line. Linking a project links the two pages. Turn the section on or off under Home page."
       />
       <div className="max-w-3xl space-y-8">
         {hackathons.map((h, i) => (
@@ -48,7 +48,7 @@ function ImageSection({ hackathon: h, field }: { hackathon: Hackathon; field: "s
   return (
     <div className="mt-8 border-t border-border pt-6">
       <h3 className="mb-3 text-sm font-semibold">
-        {slides ? "Upload deck slides" : "Upload photos and certificates"} ({images.length} of 20)
+        {slides ? "Upload deck slide images (only shown when there is no deck PDF)" : "Upload photos and certificates"} ({images.length} of 20)
       </h3>
       {images.length > 0 && (
         <ol className="mb-5 grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -71,7 +71,7 @@ function ImageSection({ hackathon: h, field }: { hackathon: Hackathon; field: "s
       />
       <p className="mt-2 text-xs text-muted">
         {slides
-          ? "Tip: export the deck from PowerPoint or Google Slides as PNG or JPEG images (File → Download), then upload them here in order."
+          ? "With a deck PDF link above, the page shows the PDF and these images are not used. Without one, export the slides as PNG or JPEG (File → Download) and upload them here in order."
           : "Team photos, trophies, medals and certificates. Phone photos are scaled down automatically. Edit captions and order in the Photos box above."}
       </p>
     </div>

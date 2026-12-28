@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Content, Hackathon, Project, Snippet } from "@/lib/content/schema";
+import { hackathonHasPage, hackathonSlug, type Content, type Hackathon, type Project, type Snippet } from "@/lib/content/schema";
 import { projectLinks, publicView, type PublicView } from "@/lib/site";
 import {
   CopyEmail,
@@ -162,92 +162,202 @@ function FeaturedProjects({ view, basePath }: { view: PublicView; basePath: stri
 }
 
 // ---------------------------------------------------------------------------
-// Hackathons: a timeline, oldest first, with decks, photos and certificates
+// Hackathons: a compact timeline on the home page; each entry opens its own page
 // ---------------------------------------------------------------------------
+
+const isWin = (result: string) => /\bwinner\b|\bwon\b|1st|first place/i.test(result);
+
+function ResultBadge({ result }: { result: string }) {
+  const win = isWin(result);
+  return (
+    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${win ? "bg-accent text-on-accent" : "bg-accent-soft text-accent"}`}>
+      {win && <span aria-hidden="true">🏆 </span>}
+      {result}
+    </span>
+  );
+}
 
 function Hackathons({ view, basePath }: { view: PublicView; basePath: string }) {
   return (
     <Section id="hackathons" eyebrow="Competitions" title="Hackathons">
-      <ol className="relative space-y-8 border-l border-border pl-6 sm:pl-8">
-        {view.hackathons.map((h) => (
-          <HackathonEntry key={h.id} hackathon={h} project={view.projects.find((p) => h.projectSlug && p.slug === h.projectSlug)} basePath={basePath} />
-        ))}
-      </ol>
+      <Reveal>
+        <ol className="relative space-y-3 border-l border-border pl-6 sm:pl-8">
+          {view.hackathons.map((h) => (
+            <HackathonRow key={h.id} hackathon={h} basePath={basePath} />
+          ))}
+        </ol>
+      </Reveal>
     </Section>
   );
 }
 
-function HackathonEntry({ hackathon: h, project, basePath }: { hackathon: Hackathon; project?: Project; basePath: string }) {
-  const facts = [
-    { label: "Problem statement", value: [h.problemId, h.problemTitle].filter(Boolean).join(" · ") },
-    { label: "Theme", value: h.theme },
-    { label: "Team", value: h.team },
-  ].filter((f) => f.value);
-  const hasDetails = facts.length > 0 || h.summary || h.deckUrl || project || h.slides.length > 0 || h.photos.length > 0;
-  const winner = /\bwinner\b|\bwon\b|1st|first place/i.test(h.result);
-
+function HackathonRow({ hackathon: h, basePath }: { hackathon: Hackathon; basePath: string }) {
+  const page = hackathonHasPage(h);
+  const extras = [h.deckUrl && "PDF deck", h.photos.length > 0 && `${h.photos.length} photo${h.photos.length === 1 ? "" : "s"}`].filter(Boolean);
+  const body = (
+    <>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          {h.year && <span className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">{h.year}</span>}
+          {h.result && <ResultBadge result={h.result} />}
+        </div>
+        <h3 className={`mt-1 font-display font-semibold tracking-tight ${page ? "text-xl group-hover:text-accent" : "text-lg"}`}>
+          {h.name}
+          {page && (
+            <span aria-hidden="true" className="ml-1 inline-block transition group-hover:translate-x-1">
+              →
+            </span>
+          )}
+        </h3>
+        {h.problemTitle && <p className="mt-1 text-sm text-muted">{h.problemTitle}</p>}
+        {extras.length > 0 && <p className="mt-2 text-xs text-muted">{extras.join(" · ")}</p>}
+      </div>
+      {h.photos[0] && (
+        // eslint-disable-next-line @next/next/no-img-element -- bundled or uploaded image
+        <img src={h.photos[0].url} alt="" loading="lazy" decoding="async" className="hidden size-20 shrink-0 rounded-card object-cover sm:block" />
+      )}
+    </>
+  );
   return (
     <li id={`hackathon-${h.id}`} className="relative scroll-mt-24">
       <span
         aria-hidden="true"
-        className={`absolute top-2 size-3 rounded-full ring-4 ring-bg -left-[calc(1.5rem+6.5px)] sm:-left-[calc(2rem+6.5px)] ${hasDetails ? "bg-accent" : "border border-border bg-bg"}`}
+        className={`absolute top-5 size-3 rounded-full ring-4 ring-bg -left-[calc(1.5rem+6.5px)] sm:-left-[calc(2rem+6.5px)] ${page ? "bg-accent" : "border border-border bg-bg"}`}
       />
-      <Reveal>
-        <article aria-labelledby={`hackathon-${h.id}-title`} className={hasDetails ? "rounded-card border border-border p-5 sm:p-7" : "py-1"}>
-          <div className="flex flex-wrap items-center gap-2">
-            {h.year && <span className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">{h.year}</span>}
-            {h.result && (
-              <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${winner ? "bg-accent text-on-accent" : "bg-accent-soft text-accent"}`}>
-                {winner && <span aria-hidden="true">🏆 </span>}
-                {h.result}
-              </span>
+      {page ? (
+        <Link
+          href={`${basePath}/hackathons/${hackathonSlug(h)}`}
+          className="group flex items-center gap-5 rounded-card border border-border p-4 transition hover:border-accent sm:p-5"
+        >
+          {body}
+        </Link>
+      ) : (
+        <div className="flex items-center gap-5 px-4 py-2 sm:px-5">{body}</div>
+      )}
+    </li>
+  );
+}
+
+/** A hackathon's own page: facts, summary, photos, and the deck as an embedded PDF. */
+export function HackathonView({ content, hackathon: h, basePath }: { content: Content; hackathon: Hackathon; basePath: string }) {
+  const home = basePath || "/";
+  const project = content.projects.find((p) => p.visible && h.projectSlug && p.slug === h.projectSlug);
+  const withPages = content.hackathons.filter((x) => x.visible && hackathonHasPage(x));
+  const index = withPages.findIndex((x) => x.id === h.id);
+  const prev = index > 0 ? withPages[index - 1] : null;
+  const next = index >= 0 && index < withPages.length - 1 ? withPages[index + 1] : null;
+  const facts = [
+    { label: "Problem statement", value: h.problemId },
+    { label: "Theme or track", value: h.theme },
+    { label: "Team", value: h.team },
+  ].filter((f) => f.value);
+  // Only our own /decks files can be embedded; other links (e.g. Google Drive) open in a new tab.
+  const embed = h.deckUrl.startsWith("/decks/");
+
+  return (
+    <article className="pb-8">
+      <nav aria-label="Breadcrumb" className="pt-10 text-sm">
+        <ol className="flex flex-wrap items-center gap-1.5 text-muted">
+          <li>
+            <Link href={home} className="hover:text-accent">Home</Link>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li>
+            <Link href={`${home}#hackathons`} className="hover:text-accent">Hackathons</Link>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page" className="text-fg">{h.name}</li>
+        </ol>
+      </nav>
+
+      <header className="pb-10 pt-10">
+        <div className="flex flex-wrap items-center gap-2">
+          {h.year && <span className="text-sm font-semibold uppercase tracking-[0.18em] text-accent">{h.year}</span>}
+          {h.result && <ResultBadge result={h.result} />}
+        </div>
+        <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight sm:text-5xl">{h.name}</h1>
+        {h.problemTitle && <p className="mt-5 max-w-3xl text-xl leading-relaxed">{h.problemTitle}</p>}
+        {facts.length > 0 && (
+          <dl className="mt-8 grid max-w-4xl gap-x-8 gap-y-4 text-sm sm:grid-cols-3">
+            {facts.map((f) => (
+              <div key={f.label}>
+                <dt className="text-xs uppercase tracking-wide text-muted">{f.label}</dt>
+                <dd className="mt-0.5 font-medium">{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {(project || h.deckUrl) && (
+          <div className="mt-8 flex flex-wrap gap-3">
+            {project && (
+              <Link href={`${basePath}/projects/${project.slug}`} className="inline-flex h-10 items-center rounded-card bg-accent px-4 text-sm font-medium text-on-accent transition hover:opacity-90">
+                See the project: {project.title} →
+              </Link>
+            )}
+            {h.deckUrl && (
+              <a href={h.deckUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-card border border-border px-4 text-sm font-medium transition hover:border-accent hover:text-accent">
+                Open the deck (PDF) ↗
+              </a>
             )}
           </div>
-          <h3 id={`hackathon-${h.id}-title`} className={`mt-1.5 font-display font-semibold tracking-tight ${hasDetails ? "text-2xl" : "text-lg"}`}>
-            {h.name}
-          </h3>
-          {facts.length > 0 && (
-            <dl className="mt-5 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-3">
-              {facts.map((f) => (
-                <div key={f.label} className={f.label === "Problem statement" && f.value.length > 40 ? "sm:col-span-3" : undefined}>
-                  <dt className="text-xs uppercase tracking-wide text-muted">{f.label}</dt>
-                  <dd className="mt-0.5 font-medium">{f.value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          {h.summary && <Prose text={h.summary} className="mt-5 max-w-3xl" />}
-          {(h.deckUrl || project) && (
-            <div className="mt-6 flex flex-wrap gap-3">
-              {project && (
-                <Link href={`${basePath}/projects/${project.slug}`} className="inline-flex h-10 items-center rounded-card bg-accent px-4 text-sm font-medium text-on-accent transition hover:opacity-90">
-                  See the project: {project.title} →
-                </Link>
-              )}
-              {h.deckUrl && (
-                <a href={h.deckUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-card border border-border px-4 text-sm font-medium transition hover:border-accent hover:text-accent">
-                  Open the deck (PDF) ↗
-                </a>
-              )}
+        )}
+      </header>
+
+      <div className="space-y-10">
+        {h.summary && (
+          <CaseSection id="about" title="About">
+            <Prose text={h.summary} />
+          </CaseSection>
+        )}
+        {h.photos.length > 0 && (
+          <CaseSection id="photos" title="Photos and certificates">
+            <Gallery images={h.photos} title={`${h.name} photos`} photos />
+          </CaseSection>
+        )}
+        {embed ? (
+          <CaseSection id="deck" title="Pitch deck">
+            <div className="hidden overflow-hidden rounded-card border border-border bg-surface sm:block">
+              <iframe src={`${h.deckUrl}#view=FitH&navpanes=0`} title={`${h.name} pitch deck`} loading="lazy" className="block h-[80vh] max-h-[52rem] w-full" />
             </div>
-          )}
-          {h.photos.length > 0 && (
-            <div className="mt-6">
-              <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-muted">
-                {h.photos.length === 1 ? "Certificate and photos" : `Photos and certificates · ${h.photos.length}`}
-              </p>
-              <Gallery images={h.photos} title={`${h.name} photos`} photos />
-            </div>
-          )}
-          {h.slides.length > 0 && (
-            <div className="mt-6">
-              <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-muted">Pitch deck · {h.slides.length} slides</p>
+            <p className="text-sm text-muted sm:mt-3">
+              <a href={h.deckUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline">
+                Open the deck in a new tab ↗
+              </a>
+              <span className="hidden sm:inline"> if it doesn’t show above.</span>
+            </p>
+          </CaseSection>
+        ) : (
+          !h.deckUrl &&
+          h.slides.length > 0 && (
+            <CaseSection id="deck" title="Pitch deck">
               <Gallery images={h.slides} title={`${h.name} deck`} />
-            </div>
+            </CaseSection>
+          )
+        )}
+      </div>
+
+      <div className="mt-14 border-t border-border pt-8">
+        <Link href={`${home}#hackathons`} className="text-sm font-medium text-accent hover:underline">
+          ← All hackathons
+        </Link>
+        <nav aria-label="More hackathons" className="mt-6 grid gap-4 sm:grid-cols-2">
+          {prev ? (
+            <Link href={`${basePath}/hackathons/${hackathonSlug(prev)}`} className="group rounded-card border border-border p-5 transition hover:border-accent">
+              <span className="text-xs text-muted">← Earlier</span>
+              <span className="mt-1 block font-medium group-hover:text-accent">{prev.name}</span>
+            </Link>
+          ) : (
+            <span />
           )}
-        </article>
-      </Reveal>
-    </li>
+          {next && (
+            <Link href={`${basePath}/hackathons/${hackathonSlug(next)}`} className="group rounded-card border border-border p-5 text-right transition hover:border-accent">
+              <span className="text-xs text-muted">Later →</span>
+              <span className="mt-1 block font-medium group-hover:text-accent">{next.name}</span>
+            </Link>
+          )}
+        </nav>
+      </div>
+    </article>
   );
 }
 
@@ -506,7 +616,6 @@ export function CaseStudyView({ content, project, basePath }: { content: Content
   const links = projectLinks(project);
   const home = basePath || "/";
   const hackathons = content.hackathons.filter((h) => h.visible && h.projectSlug === project.slug);
-  const hackathonsOnHome = content.home.sections.some((s) => s.key === "hackathons" && s.enabled);
 
   return (
     <article className="pb-8">
@@ -556,17 +665,11 @@ export function CaseStudyView({ content, project, basePath }: { content: Content
                   {hackathon.problemId && `, problem statement ${hackathon.problemId}`}
                   {hackathon.problemTitle && `: “${hackathon.problemTitle}”`}
                   {hackathon.team && `, as ${hackathon.team}`}.{" "}
-                  {hackathonsOnHome ? (
-                    <Link href={`${home}#hackathon-${hackathon.id}`} className="font-medium text-accent hover:underline">
-                      {hackathon.slides.length > 0 ? "See the pitch deck →" : "See it →"}
+                  {hackathonHasPage(hackathon) ? (
+                    <Link href={`${basePath}/hackathons/${hackathonSlug(hackathon)}`} className="font-medium text-accent hover:underline">
+                      {hackathon.deckUrl ? "See the deck and photos →" : "See it →"}
                     </Link>
-                  ) : (
-                    hackathon.deckUrl && (
-                      <a href={hackathon.deckUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline">
-                        Open the pitch deck ↗
-                      </a>
-                    )
-                  )}
+                  ) : null}
                 </li>
               ))}
             </ul>

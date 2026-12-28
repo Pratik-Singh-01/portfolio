@@ -3,8 +3,15 @@ import type { NextConfig } from "next";
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "X-Frame-Options", value: "DENY" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), interest-cohort=()" },
+];
+
+// Pages may not be framed anywhere. Deck PDFs may be framed by this site only,
+// so a hackathon page can show its deck inline.
+const noFraming = [{ key: "X-Frame-Options", value: "DENY" }];
+const sameOriginFraming = [
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
 ];
 
 const privateHeaders = [
@@ -32,6 +39,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      { source: "/((?!decks/).*)", headers: noFraming },
+      { source: "/decks/:path*", headers: sameOriginFraming },
       { source: "/admin/:path*", headers: privateHeaders },
       { source: "/admin", headers: privateHeaders },
       { source: "/preview/:path*", headers: privateHeaders },
