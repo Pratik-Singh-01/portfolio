@@ -151,7 +151,7 @@ const deckUrl = z
   .max(500)
   .refine((v) => v === "" || isHttpUrl(v) || (/^\/decks\/[A-Za-z0-9][A-Za-z0-9._-]*$/.test(v) && !v.includes("..")), "Use https://…, a /decks/… file, or leave empty");
 
-/** A hackathon entry, e.g. Smart India Hackathon, with its pitch deck slides. */
+/** A hackathon entry, with its pitch deck slides and its photos and certificates. */
 export const hackathonSchema = z.object({
   id: idSchema,
   name: requiredText(120),
@@ -166,6 +166,8 @@ export const hackathonSchema = z.object({
   projectSlug: z.union([z.literal(""), slugSchema]).default(""),
   deckUrl: deckUrl.default(""),
   slides: z.array(galleryImageSchema).max(20, "At most 20 slides").default([]),
+  /** Photos, certificates and trophies, shown apart from the deck slides. */
+  photos: z.array(galleryImageSchema).max(20, "At most 20 photos").default([]),
   visible: z.boolean().default(true),
 });
 
@@ -225,7 +227,7 @@ export const SECTION_LABELS: Record<SectionKey, string> = {
   hero: "Hero",
   stats: "Stats strip",
   projects: "Projects",
-  hackathons: "Hackathons (Smart India Hackathon)",
+  hackathons: "Hackathons",
   skills: "Skills",
   achievements: "Journey (achievements)",
   clubs: "Clubs and leadership",

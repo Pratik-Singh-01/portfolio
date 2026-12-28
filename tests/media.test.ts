@@ -101,16 +101,19 @@ describe("hackathons", () => {
   test("slides and decks in the seed exist, and linked projects exist", () => {
     const slugs = new Set(seedContent.projects.map((p) => p.slug));
     for (const h of seedContent.hackathons) {
-      for (const s of h.slides) assert.ok(existsSync(join("public", s.url)), s.url);
+      for (const s of [...h.slides, ...h.photos]) assert.ok(existsSync(join("public", s.url)), s.url);
       if (h.deckUrl.startsWith("/decks/")) assert.ok(existsSync(join("public", h.deckUrl)), h.deckUrl);
       if (h.projectSlug) assert.ok(slugs.has(h.projectSlug), h.projectSlug);
     }
   });
 
-  test("FarmLink is linked to Smart India Hackathon 2024", () => {
-    const sih = seedContent.hackathons.find((h) => h.projectSlug === "farmlink");
-    assert.equal(sih?.name, "Smart India Hackathon 2024");
-    assert.equal(sih?.problemId, "1637");
+  test("FarmLink is linked to SIH 2024 and Hack MIT-WPU 2025, in timeline order", () => {
+    const linked = seedContent.hackathons.filter((h) => h.projectSlug === "farmlink").map((h) => h.name);
+    assert.deepEqual(linked, ["Smart India Hackathon 2024", "Hack MIT-WPU 2025"]);
+    assert.deepEqual(
+      seedContent.hackathons.map((h) => h.id),
+      ["h-hackmit-ideathon-2024", "h-sih-2024", "h-hackmit-2025", "h-mufg-2025", "h-workathon", "h-sih-2025"],
+    );
   });
 
   test("older documents without hackathons validate and get the section", () => {
@@ -155,8 +158,51 @@ describe("adding bundled content to an existing draft", () => {
     assert.equal(farmlink.description, "My own words");
     assert.equal(farmlink.context, "Smart India Hackathon 2024 · Team Farmlink");
     assert.equal(farmlink.gallery[0].url, "https://example.com/mine.png");
-    assert.equal(draft.hackathons.length, 2);
+    assert.equal(draft.hackathons.length, 6);
     assert.ok(validateContent(draft).ok);
     assert.deepEqual(addBundledContent(draft), []);
+  });
+
+  test("a draft from the first version gets new hackathons in order, photos, and text fixes", async () => {
+    const { addBundledContent } = await import("../src/lib/content/bundled");
+    const { corrections } = await import("../src/lib/content/hackathons");
+    const draft = clone();
+    // What the first "Add them to the draft" produced: SIH 2025 first, no photos.
+    const sih2025 = draft.hackathons.find((h) => h.id === "h-sih-2025")!;
+    const sih2024 = { ...draft.hackathons.find((h) => h.id === "h-sih-2024")!, photos: [] };
+    draft.hackathons = [sih2025, sih2024];
+    const farmlink = draft.projects.find((p) => p.id === "p-farmlink")!;
+    farmlink.summary = corrections.farmlinkSummary.from;
+    const achievement = draft.achievements.find((a) => a.id === "a-hackmit-2024")!;
+    Object.assign(achievement, corrections.hackmitAchievement.from);
+    draft.home.stats.find((s) => s.label === "Hackathons")!.value = 3;
+
+    const changes = addBundledContent(draft);
+    assert.deepEqual(
+      draft.hackathons.map((h) => h.id),
+      ["h-hackmit-ideathon-2024", "h-sih-2024", "h-hackmit-2025", "h-mufg-2025", "h-workathon", "h-sih-2025"],
+    );
+    assert.equal(draft.hackathons[1].photos[0].url, "/shots/sih-2024/certificate.webp");
+    assert.equal(farmlink.summary, corrections.farmlinkSummary.to);
+    assert.equal(achievement.title, corrections.hackmitAchievement.to.title);
+    assert.equal(draft.home.stats.find((s) => s.label === "Hackathons")!.value, 6);
+    assert.ok(changes.some((c) => c.includes("1 photo")));
+    assert.deepEqual(addBundledContent(draft), []);
+  });
+
+  test("edited text and a custom hackathon order are left alone", async () => {
+    const { addBundledContent } = await import("../src/lib/content/bundled");
+    const draft = clone();
+    const mine = { ...draft.hackathons[0], id: "h-mine", name: "My own hackathon", slides: [], photos: [] };
+    draft.hackathons = [draft.hackathons[5], mine, draft.hackathons[1]];
+    const farmlink = draft.projects.find((p) => p.id === "p-farmlink")!;
+    farmlink.summary = "My own summary";
+    addBundledContent(draft);
+    assert.equal(farmlink.summary, "My own summary");
+    // Not every entry is a bundled one, so existing entries keep their relative order.
+    const kept = draft.hackathons.map((h) => h.id).filter((id) => ["h-sih-2025", "h-mine", "h-sih-2024"].includes(id));
+    assert.deepEqual(kept, ["h-sih-2025", "h-mine", "h-sih-2024"]);
+    assert.equal(draft.hackathons.length, 7);
+    assert.ok(validateContent(draft).ok);
   });
 });

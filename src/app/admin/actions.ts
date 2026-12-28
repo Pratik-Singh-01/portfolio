@@ -308,20 +308,28 @@ export async function uploadProjectImagesAction(formData: FormData): Promise<Act
   });
 }
 
-export async function uploadHackathonSlidesAction(formData: FormData): Promise<ActionResult> {
+async function uploadHackathonImages(formData: FormData, field: "slides" | "photos"): Promise<ActionResult> {
   return guarded(formData, async () => {
     const id = str(formData, "targetId");
     const caption = str(formData, "caption").slice(0, 150);
     const hackathon = (await getDraftContent()).hackathons.find((h) => h.id === id);
     if (!hackathon) return { ok: false, message: "This hackathon no longer exists. Reload the page." };
-    const urls = await storeUploads(formData, 20 - hackathon.slides.length, 20);
+    const urls = await storeUploads(formData, 20 - hackathon[field].length, 20);
     if (!Array.isArray(urls)) return urls;
     return applyToDraft((draft) => {
       const target = draft.hackathons.find((h) => h.id === id);
       if (!target) return "This hackathon no longer exists. Reload the page.";
-      target.slides.push(...urls.map((url) => ({ url, caption })));
-    }, addedMessage(urls.length, "slides"));
+      target[field].push(...urls.map((url) => ({ url, caption })));
+    }, addedMessage(urls.length, field));
   });
+}
+
+export async function uploadHackathonSlidesAction(formData: FormData): Promise<ActionResult> {
+  return uploadHackathonImages(formData, "slides");
+}
+
+export async function uploadHackathonPhotosAction(formData: FormData): Promise<ActionResult> {
+  return uploadHackathonImages(formData, "photos");
 }
 
 export async function saveHackathonAction(formData: FormData): Promise<ActionResult> {
@@ -343,6 +351,7 @@ export async function saveHackathonAction(formData: FormData): Promise<ActionRes
         projectSlug: str(formData, "projectSlug"),
         deckUrl: str(formData, "deckUrl"),
         slides: existingId ? galleryLines(formData, "slides") : [],
+        photos: existingId ? galleryLines(formData, "photos") : [],
         visible: existing ? existing.visible : true,
       };
       if (existingId) {
@@ -353,7 +362,7 @@ export async function saveHackathonAction(formData: FormData): Promise<ActionRes
         draft.hackathons.push(hackathon);
       }
     },
-    existingId ? SAVED : "Hackathon added to your draft. Upload its slides below it.",
+    existingId ? SAVED : "Hackathon added to your draft. Upload its slides and photos below it.",
   );
 }
 

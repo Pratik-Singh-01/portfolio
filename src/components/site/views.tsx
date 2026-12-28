@@ -162,71 +162,92 @@ function FeaturedProjects({ view, basePath }: { view: PublicView; basePath: stri
 }
 
 // ---------------------------------------------------------------------------
-// Hackathons (Smart India Hackathon) with their pitch decks
+// Hackathons: a timeline, oldest first, with decks, photos and certificates
 // ---------------------------------------------------------------------------
 
 function Hackathons({ view, basePath }: { view: PublicView; basePath: string }) {
   return (
-    <Section id="hackathons" eyebrow="Smart India Hackathon" title="Hackathons">
-      <div className="space-y-10">
+    <Section id="hackathons" eyebrow="Competitions" title="Hackathons">
+      <ol className="relative space-y-8 border-l border-border pl-6 sm:pl-8">
         {view.hackathons.map((h) => (
           <HackathonEntry key={h.id} hackathon={h} project={view.projects.find((p) => h.projectSlug && p.slug === h.projectSlug)} basePath={basePath} />
         ))}
-      </div>
+      </ol>
     </Section>
   );
 }
 
 function HackathonEntry({ hackathon: h, project, basePath }: { hackathon: Hackathon; project?: Project; basePath: string }) {
   const facts = [
-    { label: "Problem statement", value: h.problemId },
+    { label: "Problem statement", value: [h.problemId, h.problemTitle].filter(Boolean).join(" · ") },
     { label: "Theme", value: h.theme },
     { label: "Team", value: h.team },
   ].filter((f) => f.value);
+  const hasDetails = facts.length > 0 || h.summary || h.deckUrl || project || h.slides.length > 0 || h.photos.length > 0;
+  const winner = /\bwinner\b|\bwon\b|1st|first place/i.test(h.result);
+
   return (
-    <Reveal>
-      <article id={`hackathon-${h.id}`} aria-labelledby={`hackathon-${h.id}-title`} className="scroll-mt-24 rounded-card border border-border p-5 sm:p-7">
-        <div className="flex flex-wrap items-center gap-2">
-          {h.year && <span className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">{h.year}</span>}
-          {h.result && <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-on-accent">{h.result}</span>}
-        </div>
-        <h3 id={`hackathon-${h.id}-title`} className="mt-2 font-display text-2xl font-semibold tracking-tight">
-          {h.name}
-        </h3>
-        {h.problemTitle && <p className="mt-1 text-lg leading-snug">{h.problemTitle}</p>}
-        {facts.length > 0 && (
-          <dl className="mt-5 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-3">
-            {facts.map((f) => (
-              <div key={f.label}>
-                <dt className="text-xs uppercase tracking-wide text-muted">{f.label}</dt>
-                <dd className="mt-0.5 font-medium">{f.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        {h.summary && <Prose text={h.summary} className="mt-5 max-w-3xl" />}
-        {(h.deckUrl || project) && (
-          <div className="mt-6 flex flex-wrap gap-3">
-            {project && (
-              <Link href={`${basePath}/projects/${project.slug}`} className="inline-flex h-10 items-center rounded-card bg-accent px-4 text-sm font-medium text-on-accent transition hover:opacity-90">
-                See the project: {project.title} →
-              </Link>
-            )}
-            {h.deckUrl && (
-              <a href={h.deckUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-card border border-border px-4 text-sm font-medium transition hover:border-accent hover:text-accent">
-                Open the deck (PDF) ↗
-              </a>
+    <li id={`hackathon-${h.id}`} className="relative scroll-mt-24">
+      <span
+        aria-hidden="true"
+        className={`absolute top-2 size-3 rounded-full ring-4 ring-bg -left-[calc(1.5rem+6.5px)] sm:-left-[calc(2rem+6.5px)] ${hasDetails ? "bg-accent" : "border border-border bg-bg"}`}
+      />
+      <Reveal>
+        <article aria-labelledby={`hackathon-${h.id}-title`} className={hasDetails ? "rounded-card border border-border p-5 sm:p-7" : "py-1"}>
+          <div className="flex flex-wrap items-center gap-2">
+            {h.year && <span className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">{h.year}</span>}
+            {h.result && (
+              <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${winner ? "bg-accent text-on-accent" : "bg-accent-soft text-accent"}`}>
+                {winner && <span aria-hidden="true">🏆 </span>}
+                {h.result}
+              </span>
             )}
           </div>
-        )}
-        {h.slides.length > 0 && (
-          <div className="mt-6">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-muted">Idea submission deck · {h.slides.length} slides</p>
-            <Gallery images={h.slides} title={`${h.name} deck`} />
-          </div>
-        )}
-      </article>
-    </Reveal>
+          <h3 id={`hackathon-${h.id}-title`} className={`mt-1.5 font-display font-semibold tracking-tight ${hasDetails ? "text-2xl" : "text-lg"}`}>
+            {h.name}
+          </h3>
+          {facts.length > 0 && (
+            <dl className="mt-5 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-3">
+              {facts.map((f) => (
+                <div key={f.label} className={f.label === "Problem statement" && f.value.length > 40 ? "sm:col-span-3" : undefined}>
+                  <dt className="text-xs uppercase tracking-wide text-muted">{f.label}</dt>
+                  <dd className="mt-0.5 font-medium">{f.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {h.summary && <Prose text={h.summary} className="mt-5 max-w-3xl" />}
+          {(h.deckUrl || project) && (
+            <div className="mt-6 flex flex-wrap gap-3">
+              {project && (
+                <Link href={`${basePath}/projects/${project.slug}`} className="inline-flex h-10 items-center rounded-card bg-accent px-4 text-sm font-medium text-on-accent transition hover:opacity-90">
+                  See the project: {project.title} →
+                </Link>
+              )}
+              {h.deckUrl && (
+                <a href={h.deckUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-card border border-border px-4 text-sm font-medium transition hover:border-accent hover:text-accent">
+                  Open the deck (PDF) ↗
+                </a>
+              )}
+            </div>
+          )}
+          {h.photos.length > 0 && (
+            <div className="mt-6">
+              <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+                {h.photos.length === 1 ? "Certificate and photos" : `Photos and certificates · ${h.photos.length}`}
+              </p>
+              <Gallery images={h.photos} title={`${h.name} photos`} photos />
+            </div>
+          )}
+          {h.slides.length > 0 && (
+            <div className="mt-6">
+              <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-muted">Pitch deck · {h.slides.length} slides</p>
+              <Gallery images={h.slides} title={`${h.name} deck`} />
+            </div>
+          )}
+        </article>
+      </Reveal>
+    </li>
   );
 }
 
@@ -484,7 +505,7 @@ export function CaseStudyView({ content, project, basePath }: { content: Content
   const next = index < visible.length - 1 ? visible[index + 1] : null;
   const links = projectLinks(project);
   const home = basePath || "/";
-  const hackathon = content.hackathons.find((h) => h.visible && h.projectSlug === project.slug);
+  const hackathons = content.hackathons.filter((h) => h.visible && h.projectSlug === project.slug);
   const hackathonsOnHome = content.home.sections.some((s) => s.key === "hackathons" && s.enabled);
 
   return (
@@ -524,25 +545,32 @@ export function CaseStudyView({ content, project, basePath }: { content: Content
             {project.note}
           </p>
         )}
-        {hackathon && (
-          <p className="mt-6 max-w-3xl rounded-card border border-border bg-surface px-4 py-3 text-sm leading-relaxed">
-            Built for <strong>{hackathon.name}</strong>
-            {hackathon.result && ` (${hackathon.result})`}
-            {hackathon.problemId && `, problem statement ${hackathon.problemId}`}
-            {hackathon.problemTitle && `: “${hackathon.problemTitle}”`}
-            {hackathon.team && `, as ${hackathon.team}`}.{" "}
-            {hackathonsOnHome ? (
-              <Link href={`${home}#hackathon-${hackathon.id}`} className="font-medium text-accent hover:underline">
-                See the pitch deck →
-              </Link>
-            ) : (
-              hackathon.deckUrl && (
-                <a href={hackathon.deckUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline">
-                  Open the pitch deck ↗
-                </a>
-              )
-            )}
-          </p>
+        {hackathons.length > 0 && (
+          <div className="mt-6 max-w-3xl rounded-card border border-border bg-surface px-4 py-3 text-sm leading-relaxed">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">Hackathons</p>
+            <ul className="mt-2 space-y-2">
+              {hackathons.map((hackathon) => (
+                <li key={hackathon.id}>
+                  <strong>{hackathon.name}</strong>
+                  {hackathon.result && ` (${hackathon.result})`}
+                  {hackathon.problemId && `, problem statement ${hackathon.problemId}`}
+                  {hackathon.problemTitle && `: “${hackathon.problemTitle}”`}
+                  {hackathon.team && `, as ${hackathon.team}`}.{" "}
+                  {hackathonsOnHome ? (
+                    <Link href={`${home}#hackathon-${hackathon.id}`} className="font-medium text-accent hover:underline">
+                      {hackathon.slides.length > 0 ? "See the pitch deck →" : "See it →"}
+                    </Link>
+                  ) : (
+                    hackathon.deckUrl && (
+                      <a href={hackathon.deckUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline">
+                        Open the pitch deck ↗
+                      </a>
+                    )
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </header>
 

@@ -144,7 +144,7 @@ export const seedContent: Content = {
       slug: "farmlink",
       title: "FarmLink",
       context: "",
-      summary: "Farmer-to-consumer marketplace that won Hack-MIT 2024.",
+      summary: "Farmer-to-consumer marketplace; won the AWS Reforge track at Hack MIT-WPU 2025.",
       description: "",
       role: "I owned the backend and database.",
       note: "",
@@ -187,7 +187,7 @@ export const seedContent: Content = {
   achievements: [
     { id: "a-sih-2025", when: "2025", title: "Finalist, Smart India Hackathon 2025", detail: "Nirvana, an AI telehealth concept", more: "", visible: true },
     { id: "a-sih-2024", when: "2024", title: "Finalist, Smart India Hackathon 2024", detail: "FarmLink, direct market access for farmers", more: "", visible: true },
-    { id: "a-hackmit-2024", when: "2024", title: "Winner, Hack-MIT Hackathon 2024", detail: "1st place among 25+ teams (FarmLink)", more: "", visible: true },
+    { id: "a-hackmit-2024", when: "2025", title: "Winner, Hack MIT-WPU 2025 (AWS Reforge track)", detail: "1st place among 25+ teams (FarmLink)", more: "", visible: true },
     { id: "a-basketball", when: "Basketball", title: "District-level player", detail: "", more: "", visible: true },
     { id: "a-problem-solving", when: "Problem solving", title: "150+ problems on LeetCode and HackerRank", detail: "C++, Java", more: "", visible: true },
   ],
@@ -243,10 +243,10 @@ export const seedContent: Content = {
       { label: "Contact", href: "#contact" },
     ],
     phrases: ["builds backends", "builds data tools", "ships AI-assisted apps", "plays basketball"],
-    // Counts taken from the content above: 6 projects, 3 hackathons, 150+ problems.
+    // Counts taken from the content above: 6 projects, 6 hackathons, 150+ problems.
     stats: [
       { label: "Projects built", value: 6, suffix: "" },
-      { label: "Hackathons", value: 3, suffix: "" },
+      { label: "Hackathons", value: 6, suffix: "" },
       { label: "LeetCode and HackerRank problems", value: 150, suffix: "+" },
     ],
   },

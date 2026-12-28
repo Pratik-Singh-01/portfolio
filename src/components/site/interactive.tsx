@@ -304,7 +304,8 @@ export function TimelineItem({ id, when, title, subtitle, details }: { id: strin
 // Case study gallery with lightbox (arrow keys, Escape)
 // ---------------------------------------------------------------------------
 
-export function Gallery({ images, title, cover = false }: { images: { url: string; caption: string }[]; title: string; cover?: boolean }) {
+/** `photos` crops thumbnails around the middle (people, trophies) instead of the top (screenshots, slides). */
+export function Gallery({ images, title, cover = false, photos = false }: { images: { url: string; caption: string }[]; title: string; cover?: boolean; photos?: boolean }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState(0);
   const open = (i: number) => {
@@ -346,7 +347,7 @@ export function Gallery({ images, title, cover = false }: { images: { url: strin
                 title={img.caption || undefined}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- admin-provided external URLs */}
-                <img src={img.url} alt="" loading="lazy" decoding="async" width={640} height={360} className="size-full object-cover object-top" />
+                <img src={img.url} alt="" loading="lazy" decoding="async" width={640} height={360} className={`size-full object-cover ${photos ? "object-center" : "object-top"}`} />
               </button>
             </li>
           ))}

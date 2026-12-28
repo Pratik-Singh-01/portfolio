@@ -48,7 +48,7 @@ export default async function DashboardPage() {
       />
       <div className="space-y-6">
         {missing.length > 0 && (
-          <Panel title="New screenshots, output snippets and SIH decks are ready">
+          <Panel title="New screenshots, snippets and hackathon details are ready">
             <p className="text-sm text-muted">These shipped with the latest version of the site. Adding them only fills what is missing; nothing you wrote is changed.</p>
             <ul className="mt-3 list-disc space-y-0.5 pl-5 text-sm">
               {missing.map((line) => (
