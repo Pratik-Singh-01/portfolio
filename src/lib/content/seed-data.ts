@@ -243,7 +243,7 @@ export const seedContent: Content = {
       { label: "Projects", href: "#projects" },
       { label: "Contact", href: "#contact" },
     ],
-    phrases: ["builds backends", "builds data tools", "ships AI-assisted apps", "plays basketball"],
+    phrases: ["builds backends", "builds data tools", "plays basketball"],
     // Counts taken from the content: 8 projects (6 above + 2 in bundled-projects.ts), 6 hackathons, 150+ problems.
     stats: [
       { label: "Projects built", value: 8, suffix: "" },

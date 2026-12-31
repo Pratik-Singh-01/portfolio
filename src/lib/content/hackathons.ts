@@ -190,6 +190,8 @@ export const corrections = {
   hackathonCount: { label: "Hackathons", from: 3, to: 6 },
   /** Raised when the two Power BI projects were added; only while the old value is unchanged. */
   projectCount: { label: "Projects built", from: 6, to: 8 },
+  /** Hero phrases taken out of rotation. */
+  removedPhrases: ["ships AI-assisted apps"],
 };
 
 /** Details for the FarmLink project, taken from the SIH 2024 deck and the app. Only fill empty fields. */

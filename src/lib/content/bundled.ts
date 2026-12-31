@@ -97,6 +97,13 @@ export function addBundledContent(draft: Content): string[] {
     changes.push(`Home stats: Projects built ${corrections.projectCount.from} → ${corrections.projectCount.to}`);
   }
 
+  for (const phrase of corrections.removedPhrases) {
+    if (draft.home.phrases.includes(phrase)) {
+      draft.home.phrases = draft.home.phrases.filter((p) => p !== phrase);
+      changes.push(`Home: removed hero phrase "${phrase}"`);
+    }
+  }
+
   return changes;
 }
 
