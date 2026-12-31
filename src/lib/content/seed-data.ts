@@ -1,6 +1,7 @@
 import type { Content } from "./schema";
 import { farmlinkDetails, seedHackathons } from "./hackathons";
 import { projectMedia } from "./project-media";
+import { bundledProjects } from "./bundled-projects";
 
 /**
  * Seed content, taken from Pratik's brief. Empty strings are deliberate
@@ -243,9 +244,9 @@ export const seedContent: Content = {
       { label: "Contact", href: "#contact" },
     ],
     phrases: ["builds backends", "builds data tools", "ships AI-assisted apps", "plays basketball"],
-    // Counts taken from the content above: 6 projects, 6 hackathons, 150+ problems.
+    // Counts taken from the content: 8 projects (6 above + 2 in bundled-projects.ts), 6 hackathons, 150+ problems.
     stats: [
-      { label: "Projects built", value: 6, suffix: "" },
+      { label: "Projects built", value: 8, suffix: "" },
       { label: "Hackathons", value: 6, suffix: "" },
       { label: "LeetCode and HackerRank problems", value: 150, suffix: "+" },
     ],
@@ -258,6 +259,12 @@ export const seedContent: Content = {
   },
   features: { animations: true, cursorGlow: true, shortcuts: true, easterEgg: true },
 };
+
+// Projects added later (the Power BI dashboards) live in bundled-projects.ts.
+for (const { after, project } of bundledProjects) {
+  const index = seedContent.projects.findIndex((p) => p.id === after);
+  seedContent.projects.splice(index === -1 ? seedContent.projects.length : index + 1, 0, structuredClone(project));
+}
 
 // Screenshots and output snippets live in project-media.ts.
 for (const project of seedContent.projects) {

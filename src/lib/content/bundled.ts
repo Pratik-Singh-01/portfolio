@@ -1,5 +1,6 @@
 import { corrections, farmlinkDetails, previousHackathonValues, seedHackathons } from "./hackathons";
 import { projectMedia } from "./project-media";
+import { bundledProjects } from "./bundled-projects";
 import type { Content, Hackathon } from "./schema";
 
 /**
@@ -19,6 +20,15 @@ import type { Content, Hackathon } from "./schema";
  */
 export function addBundledContent(draft: Content): string[] {
   const changes: string[] = [];
+
+  // New projects (the Power BI dashboards): added once, after their neighbour, if the id and slug are free.
+  for (const { after, project } of bundledProjects) {
+    if (draft.projects.length >= 50) break;
+    if (draft.projects.some((p) => p.id === project.id || p.slug === project.slug)) continue;
+    const index = draft.projects.findIndex((p) => p.id === after);
+    draft.projects.splice(index === -1 ? draft.projects.length : index + 1, 0, structuredClone(project));
+    changes.push(`Projects: added ${project.title}`);
+  }
 
   for (const [id, media] of Object.entries(projectMedia)) {
     const project = draft.projects.find((p) => p.id === id);
@@ -78,6 +88,13 @@ export function addBundledContent(draft: Content): string[] {
   if (stat && stat.value === corrections.hackathonCount.from) {
     stat.value = corrections.hackathonCount.to;
     changes.push(`Home stats: Hackathons ${corrections.hackathonCount.from} → ${corrections.hackathonCount.to}`);
+  }
+
+  const projectStat = draft.home.stats.find((s) => s.label === corrections.projectCount.label);
+  const hasPowerBi = bundledProjects.every(({ project }) => draft.projects.some((p) => p.id === project.id));
+  if (projectStat && hasPowerBi && projectStat.value === corrections.projectCount.from) {
+    projectStat.value = corrections.projectCount.to;
+    changes.push(`Home stats: Projects built ${corrections.projectCount.from} → ${corrections.projectCount.to}`);
   }
 
   return changes;

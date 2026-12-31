@@ -217,4 +217,115 @@ prediction | n   | avg_conf
       },
     ],
   },
+
+  "p-powerbi-placement": {
+    gallery: [
+      { url: "/shots/campus-placement-powerbi/overview.webp", caption: "Placement overview: KPIs, placement and package trends, tiers, correlation, selection efficiency" },
+      { url: "/shots/campus-placement-powerbi/recruiters.webp", caption: "Recruiters and packages: top recruiters, package bands, CTC by tier, stipend trend" },
+      { url: "/shots/campus-placement-powerbi/explorer.webp", caption: "Drive explorer: every cleaned company drive, filterable by batch, tier and package band" },
+    ],
+    snippets: [
+      {
+        id: "sn-placement-pipeline",
+        title: "Cleaning 27 raw sheets",
+        kind: "terminal",
+        caption: "Output of the pandas pipeline: rows parsed, duplicates removed, and the full-time summary per batch.",
+        content: `$ python preprocess_placement.py
+Downloaded 27 raw files to data/placement/raw
+CAMPUS PLACEMENT - DATA QUALITY REPORT
+========================================
+Raw rows parsed      : 1491
+Duplicates removed   : 9
+Final rows (drives)  : 1482
+
+Full-time summary by batch:
+           companies  offers  avg_ctc  median_ctc  max_ctc
+BatchYear
+2022             327  1204.0    10.90        8.00     65.0
+2023             148   660.0    16.02       13.50     83.0
+2024             202   706.0    11.10        8.59     52.0
+2025             215   600.0    13.85       12.00     56.0
+2026             114   523.0    17.69       15.50     60.0`,
+      },
+      {
+        id: "sn-placement-parse",
+        title: "Parsing messy values",
+        kind: "code",
+        caption: "Every number in the sheets goes through one parser (shown slightly condensed): 87k, 1L, 10-12, ~40 and NA all become clean values.",
+        content: `def to_number(s):
+    """'87k' -> 87000, '1L' -> 100000, '10-12' -> 11, '~40' -> 40, 'NA' -> nan"""
+    s = clean_text(s).lower().replace(",", "").replace("₹", "")
+    if s in {"", "na", "n/a", "-", "--", "?", "nil", "tbd"}:
+        return np.nan
+    s = s.lstrip("~").strip()
+    m = re.match(r"^(\\d+(?:\\.\\d+)?)\\s*(?:-|to)\\s*(\\d+(?:\\.\\d+)?)", s)   # range -> midpoint
+    if m:
+        return (float(m.group(1)) + float(m.group(2))) / 2
+    m = re.match(r"^(\\d+(?:\\.\\d+)?)\\s*(k|l|lpa|lakhs?|cr)?\\b", s)
+    if not m:
+        return np.nan
+    v, unit = float(m.group(1)), m.group(2) or ""
+    return v * {"k": 1e3, "l": 1e5, "lakh": 1e5, "lakhs": 1e5, "cr": 1e7}.get(unit, 1)`,
+      },
+      {
+        id: "sn-placement-dax",
+        title: "DAX: offer-weighted average CTC",
+        kind: "code",
+        caption: "A plain average treats a drive with 1 offer like one with 100. Weighting by offers gives the package a typical placed student got.",
+        content: `Offer-Weighted Avg CTC =
+VAR ValidDrives =
+    FILTER ( placements,
+        placements[OfferType] = "Full-Time"
+            && NOT ISBLANK ( placements[CTC_LPA] )
+            && NOT ISBLANK ( placements[FullTimeOffers] ) )
+RETURN
+    DIVIDE ( SUMX ( ValidDrives, placements[CTC_LPA] * placements[FullTimeOffers] ),
+             SUMX ( ValidDrives, placements[FullTimeOffers] ) )`,
+      },
+    ],
+  },
+
+  "p-powerbi-hr": {
+    gallery: [
+      { url: "/shots/hr-attrition-powerbi/overview.webp", caption: "Overview: headcount, 18.1% attrition, attrition by department, hires vs exits by year" },
+      { url: "/shots/hr-attrition-powerbi/drivers.webp", caption: "Attrition drivers: overtime, satisfaction, exit reasons, tenure and a department × overtime matrix" },
+      { url: "/shots/hr-attrition-powerbi/details.webp", caption: "Employee details: slicers and KPI cards to find at-risk groups" },
+    ],
+    snippets: [
+      {
+        id: "sn-hr-dax",
+        title: "DAX: exits on the same date axis as hires",
+        kind: "code",
+        caption: "The date table has an active relationship to HireDate and an inactive one to ExitDate, switched on only inside the exit measures.",
+        content: `Attrition Rate = DIVIDE ( [Exited Employees], [Total Employees] )
+
+Exits =
+CALCULATE ( COUNTROWS ( employees ),
+            USERELATIONSHIP ( 'Date'[Date], employees[ExitDate] ) )
+
+Headcount (End of Period) =
+VAR EndDate = MAX ( 'Date'[Date] )
+RETURN
+    CALCULATE ( COUNTROWS ( employees ), REMOVEFILTERS ( 'Date' ),
+        employees[HireDate] <= EndDate,
+        OR ( ISBLANK ( employees[ExitDate] ), employees[ExitDate] > EndDate ) )`,
+      },
+      {
+        id: "sn-hr-findings",
+        title: "Attrition by department and overtime",
+        kind: "text",
+        caption: "Values from the Department × Overtime matrix on the Attrition Drivers page.",
+        content: `Department        | No overtime | Overtime | Total
+------------------+-------------+----------+------
+Sales             | 22.2%       | 30.0%    | 25.7%
+Customer Support  | 13.3%       | 25.4%    | 19.4%
+Finance           | 15.8%       | 15.8%    | 15.8%
+Marketing         | 11.0%       | 24.0%    | 13.8%
+Engineering       | 10.2%       | 25.6%    | 13.7%
+HR                |  7.9%       | 28.6%    | 13.1%
+------------------+-------------+----------+------
+Total             | 13.8%       | 26.7%    | 18.1%`,
+      },
+    ],
+  },
 };
